@@ -3,8 +3,11 @@ class Player {
         this.gold = 0;
         this.maxHealth = 10;
         this.health = 10;
-        this.baseAttack = 1;
-        this.baseDefense = 1;
+        this.baseAttack = 0;
+        this.baseDefense = 0;
+        this.xp = 0;
+        this.level = 1;
+        this.relics = [];
         this.inventory = new Array(18).fill(null);
         this.equipment = {
             helm: null,
@@ -27,6 +30,28 @@ class Player {
         this.activeEffects = {};
         this.isStunned = false;
         this.slimedItems = {};
+
+        // Track stats for relics
+        this.monsterKills = 0;
+        this.attacksCount = 0;
+        this.hitsCount = 0;
+    }
+
+    getXpToNextLevel() {
+        return this.level * 5;
+    }
+
+    gainXp(amount) {
+        this.xp += amount;
+        while (this.xp >= this.getXpToNextLevel()) {
+            this.xp -= this.getXpToNextLevel();
+            this.levelUp();
+        }
+    }
+
+    levelUp() {
+        this.level++;
+        game?.addLog(`<span style="color: #ffd700; font-weight: bold;">LEVEL UP! You are now level ${this.level}!</span>`);
     }
 
     getMaxHealth() {
@@ -36,28 +61,84 @@ class Player {
                 totalMaxHealth += this.inventory[index].stats.maxHealth;
             }
         });
+
+        // Relic: Revive on death with 20% health (not a max health boost but a relic)
+        // Relic: +1 health when resting (handled in Rest event)
+
         return totalMaxHealth;
     }
 
     getAttack() {
         let totalAttack = this.baseAttack + this.tempAttack;
         const weaponIndex = this.equipment.weapon;
-        if (weaponIndex !== null && this.inventory[weaponIndex]?.stats?.attack) {
-            totalAttack += this.inventory[weaponIndex].stats.attack;
+        const weapon = weaponIndex !== null ? this.inventory[weaponIndex] : null;
+        
+        if (weapon && weapon.stats?.attack) {
+            totalAttack += weapon.stats.attack;
         }
         const ringIndex = this.equipment.ring;
         if (ringIndex !== null && this.inventory[ringIndex]?.stats?.attack) {
             totalAttack += this.inventory[ringIndex].stats.attack;
         }
+
+        // Relic Effects
+        this.relics.forEach(relic => {
+            if (relic.id === 'relic_starting') {
+                totalAttack += 1;
+            }
+            if (relic.id === 'relic_sword_atk' && weapon?.id?.includes('sword')) {
+                totalAttack += 1;
+            }
+            if (relic.id === 'relic_hammer_atk' && weapon?.id?.includes('hammer')) {
+                totalAttack += 1;
+            }
+            if (relic.id === 'relic_dagger_atk' && weapon?.id?.includes('dagger')) {
+                totalAttack += 1;
+            }
+            if (relic.id === 'relic_no_platebody_atk' && this.equipment.body === null) {
+                totalAttack += 2;
+            }
+            if (relic.id === 'relic_boss_atk' && game?.currentCombat?.enemy?.isBoss) {
+                totalAttack += 1;
+            }
+            if (relic.id === 'relic_low_health_atk' && (this.health / this.getMaxHealth()) < 0.3) {
+                totalAttack += 2;
+            }
+        });
+
         return totalAttack;
     }
 
     getAttackSpeed() {
         const weaponIndex = this.equipment.weapon;
-        let baseSpeed = weaponIndex !== null ? (this.inventory[weaponIndex]?.speed ?? this.defaultAttackSpeed) : this.defaultAttackSpeed;
+        const weapon = weaponIndex !== null ? this.inventory[weaponIndex] : null;
+        let baseSpeed = weapon !== null ? (weapon.speed ?? this.defaultAttackSpeed) : this.defaultAttackSpeed;
+        
         if(this.equipment.ring != null && this.inventory[this.equipment.ring]?.stats?.speedBonus) {
             baseSpeed = baseSpeed - this.inventory[this.equipment.ring].stats.speedBonus;
         }
+
+        // Relic Speed Bonuses
+        let relicSpeedBonus = 0;
+        this.relics.forEach(relic => {
+            if (relic.id === 'relic_sword_speed' && weapon?.id?.includes('sword')) {
+                relicSpeedBonus += baseSpeed * 0.1;
+            }
+            if (relic.id === 'relic_hammer_speed' && weapon?.id?.includes('hammer')) {
+                relicSpeedBonus += baseSpeed * 0.1;
+            }
+            if (relic.id === 'relic_dagger_speed' && weapon?.id?.includes('dagger')) {
+                relicSpeedBonus += baseSpeed * 0.1;
+            }
+            if (relic.id === 'relic_no_helm_speed' && this.equipment.helm === null) {
+                relicSpeedBonus += baseSpeed * 0.1;
+            }
+            if (relic.id === 'relic_kill_speed') {
+                relicSpeedBonus += baseSpeed * (this.monsterKills * 0.01);
+            }
+        });
+        baseSpeed -= relicSpeedBonus;
+
         let totalSpeedReduction = this.tempSpeedReduction;
         const ringIndex = this.equipment.ring;
         if (ringIndex !== null && this.inventory[ringIndex]?.stats?.speedReduction) {
@@ -77,6 +158,24 @@ class Player {
                 totalDefense += this.inventory[index].stats.defense;
             }
         });
+
+        // Relic Effects
+        this.relics.forEach(relic => {
+            if (relic.id === 'relic_starting') {
+                totalDefense += 1;
+            }
+            if (relic.id === 'relic_shield_def' && this.equipment.shield !== null) {
+                totalDefense += 1;
+            }
+            if (relic.id === 'relic_matching_armor_def') {
+                const body = this.equipment.body !== null ? this.inventory[this.equipment.body] : null;
+                const legs = this.equipment.legs !== null ? this.inventory[this.equipment.legs] : null;
+                if (body && legs && body.id.split('_')[0] === legs.id.split('_')[0] && body.id.includes('armor') && legs.id.includes('legs')) {
+                    totalDefense += 3;
+                }
+            }
+        });
+
         return totalDefense;
     }
 
@@ -92,14 +191,44 @@ class Player {
 
     takeDamage(amount) {
         const defenseRoll = game.rollDamage(this.getDefense());
-        const actualBlocked = Math.min(amount, defenseRoll);
+        
+        // Relic: Defense no longer rolls for 0
+        let finalDefenseRoll = defenseRoll;
+        if (this.hasRelic('relic_no_zero_def') && finalDefenseRoll === 0 && this.getDefense() > 0) {
+            finalDefenseRoll = 1;
+        }
+
+        const actualBlocked = Math.min(amount, finalDefenseRoll);
         const actualDamage = Math.max(0, amount - actualBlocked);
+        
+        // Relic: Reflect 1 damage per attack
+        if (this.hasRelic('relic_reflect_damage') && game?.currentCombat) {
+            game.currentCombat.enemy.health = Math.max(0, game.currentCombat.enemy.health - 1);
+            game.addLog(`<span style="color: #e57373;">Relic reflects 1 damage to ${game.currentCombat.enemy.name}!</span>`);
+        }
+
         this.health = Math.max(0, this.health - actualDamage);
+
+        // Relic: Revive on death with 20% health
+        if (this.health <= 0 && this.hasRelic('relic_revive')) {
+            this.health = Math.floor(this.getMaxHealth() * 0.2);
+            this.removeRelic('relic_revive');
+            game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic Consumed! You revived with 20% health!</span>`);
+            return { actualDamage, actualBlocked, isDead: false };
+        }
+
         return { actualDamage, actualBlocked, isDead: this.health <= 0 };
     }
 
     takeRawDamage(amount) {
         this.health = Math.max(0, this.health - amount);
+        
+        // Relic: Revive on death with 20% health
+        if (this.health <= 0 && this.hasRelic('relic_revive')) {
+            this.health = Math.floor(this.getMaxHealth() * 0.2);
+            this.removeRelic('relic_revive');
+            game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic Consumed! You revived with 20% health!</span>`);
+        }
     }
 
     heal(amount) {
@@ -151,6 +280,12 @@ class Player {
         }
 
         const itemToEquip = this.inventory[index];
+        
+        // Level Requirement Check
+        if (itemToEquip.levelRequirement && this.level < itemToEquip.levelRequirement) {
+            return { success: false, message: `Requires Level ${itemToEquip.levelRequirement} to equip.` };
+        }
+
         if (itemToEquip.type !== 'weapon' && itemToEquip.type !== 'armor' && itemToEquip.type !== 'ring') {
             return { success: false, message: "Cannot equip this item type." };
         }
@@ -225,14 +360,38 @@ class Player {
         }
 
         if (item.type === 'consumable' && item.healAmount) {
-            const healed = this.heal(item.healAmount);
-            if (healed > 0 || item.healAmount === 0) {
+            let finalHealAmount = item.healAmount;
+            
+            // Relic: Fish heal additional +1 health
+            if (this.hasRelic('relic_fish_heal_bonus') && item.id.includes('fish')) {
+                finalHealAmount += 1;
+            }
+
+            const healed = this.heal(finalHealAmount);
+            if (healed > 0 || finalHealAmount === 0) {
                 this.inventory[index] = null;
+                
+                // Relic: Eating no longer has a delay
                 let delay = item.isPotion ? 0 : 2.0;
+                if (this.hasRelic('relic_no_eat_delay') && !item.isPotion) {
+                    delay = 0;
+                }
+                
+                // Prompt: "Allow the player to eat food (without a delay if the fight hasn't initially started yet)"
+                if (game?.currentCombat && !game.currentCombat.isStarted && !item.isPotion) {
+                    delay = 0;
+                }
+
                 return { success: true, message: `You ${item.useAction || 'use'} ${item.name}. Healed ${healed} HP.`, item: item, actionDelay: delay, healedAmount: healed };
             } else {
                 this.inventory[index] = null;
                 let delay = item.isPotion ? 0 : 2.0;
+                if (this.hasRelic('relic_no_eat_delay') && !item.isPotion) {
+                    delay = 0;
+                }
+                if (game?.currentCombat && !game.currentCombat.isStarted && !item.isPotion) {
+                    delay = 0;
+                }
                 return { success: true, message: `You ${item.useAction || 'use'} ${item.name}, but were already full health.`, item: item, actionDelay: delay, healedAmount: 0 };
             }
         }
@@ -299,5 +458,29 @@ class Player {
         this.tempSpeedReduction = 0;
         this.activeEffects = {};
         this.isStunned = false;
+        this.attacksCount = 0;
+        this.hitsCount = 0;
+    }
+
+    hasRelic(relicId) {
+        return this.relics.some(r => r.id === relicId);
+    }
+
+    addRelic(relic) {
+        if (!this.hasRelic(relic.id)) {
+            this.relics.push(relic);
+            game?.addLog(`<span style="color: #ba68c8; font-weight: bold;">Acquired Relic: ${relic.name}!</span>`);
+            return true;
+        }
+        return false;
+    }
+
+    removeRelic(relicId) {
+        const index = this.relics.findIndex(r => r.id === relicId);
+        if (index !== -1) {
+            this.relics.splice(index, 1);
+            return true;
+        }
+        return false;
     }
 }

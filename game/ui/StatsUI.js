@@ -7,7 +7,15 @@ class StatsUI {
         const player = this.ui.game.player;
         const previousRound = this.ui.statRound?.textContent;
 
-        if (this.ui.statHealth) this.ui.statHealth.textContent = player.health;
+        // Level and XP
+        if (this.ui.statLevel) this.ui.statLevel.textContent = player.level;
+        if (this.ui.statXp) this.ui.statXp.textContent = player.xp;
+        if (this.ui.statXpMax) this.ui.statXpMax.textContent = player.getXpToNextLevel();
+        if (this.ui.xpBarFill) {
+            const xpPercent = (player.xp / player.getXpToNextLevel()) * 100;
+            this.ui.xpBarFill.style.width = `${xpPercent}%`;
+        }
+
         if (this.ui.statMaxHealth) this.ui.statMaxHealth.textContent = player.getMaxHealth();
 
         // Display Heal Over Time info
@@ -37,6 +45,10 @@ class StatsUI {
 
         // --- Display HP (potentially with time) ---
         if (this.ui.statHealth) this.ui.statHealth.textContent = healthText; // Display number and time suffix
+        if (this.ui.statHealthBarFill) {
+            const healthPercent = (player.health / player.getMaxHealth()) * 100;
+            this.ui.statHealthBarFill.style.width = `${healthPercent}%`;
+        }
         // --- End HP Display ---
 
         // Set the combined tooltip on the correct element

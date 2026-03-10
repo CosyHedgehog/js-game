@@ -30,7 +30,7 @@ class Fishing {
         moderate: {
             name: 'Rushing Stream',
             description: 'Battle the current in this fast-flowing stream.',
-            fishRange: [4, 8],
+            fishRange: [3, 5],
             ringChance: 0.10,
             requiresRod: true
         },
@@ -45,8 +45,15 @@ class Fishing {
 
     handle() {
         this.game.state = 'fishing';
+        // OLD WAY:
+        /*
         this.game.addLog("You approach a body of water, looking for fish.");
         this.showFishingAreaSelection();
+        */
+
+        // NEW INSTANT WAY:
+        this.game.addLog("You approach a rushing stream, looking for fish.");
+        this.showFishingAnimation('moderate');
     }
 
     showFishingAreaSelection() {
@@ -256,6 +263,8 @@ class Fishing {
             return;
         }
 
+        // --- OLD ROD CHECK (Kept for reference) ---
+        /*
         if (area.requiresRod) {
             const hasFishingRod = this.game.player.inventory.some(item => item && item.id === 'fishing_rod');
             if (!hasFishingRod) {
@@ -264,9 +273,25 @@ class Fishing {
                 return;
             }
         }
+        */
+
+        // NEW PERMISSIVE CHECK: If no rod, we still proceed (since we're skipping selection)
+        if (area.requiresRod) {
+            const hasFishingRod = this.game.player.inventory.some(item => item && item.id === 'fishing_rod');
+            if (!hasFishingRod) {
+                this.game.addLog("Without a fishing rod, you search the stream with your bare hands...");
+            }
+        }
 
         this.game.addLog(`You ${areaKey === 'shoreline' ? 'start searching' : 'cast your line'} in the ${area.name}...`);
-        const fishCaughtCount = this.game.getRandomInt(area.fishRange[0], area.fishRange[1]);
+        let fishCaughtCount = this.game.getRandomInt(area.fishRange[0], area.fishRange[1]);
+        
+        // Relic: +3 fish when fishing
+        if (this.game.player.hasRelic('relic_fishing_bonus')) {
+            fishCaughtCount += 3;
+            this.game.addLog(`<span style="color: #4CAF50;">Relic! You catch an additional 3 fish!</span>`);
+        }
+
         const caughtItems = [];
 
         // Check for bonus ring drop first (once per attempt)

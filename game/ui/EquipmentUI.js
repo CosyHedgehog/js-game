@@ -55,13 +55,8 @@ class EquipmentUI {
 
             if (!isSlotDisabledBy2H && equippedItemIndex !== null && this.ui.game.player.inventory[equippedItemIndex]) {
                 const item = this.ui.game.player.inventory[equippedItemIndex];
-                itemDescription = `<b>${item.name}</b>`;
-                if (item.stats) {
-                    const statsText = Object.entries(item.stats)
-                        .map(([stat, value]) => `${stat.charAt(0).toUpperCase() + stat.slice(1)}: ${value}`)
-                        .join('<br>');
-                    if (statsText) itemDescription += `<br>${statsText}`;
-                }
+                itemDescription = `<div class="tooltip-item-name">${item.name}</div>`;
+                itemDescription += this.ui.formatItemDescription(item);
 
                 const spriteKey = item.baseId || item.id; // Prioritize baseId if it exists
                 const baseSpriteSVG = window.itemSprites && window.itemSprites[spriteKey];

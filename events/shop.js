@@ -117,10 +117,9 @@ class Shop {
                 const descriptionArea = document.querySelector('#shop-area .item-description');
                 if (descriptionArea && items[index]) {
                     const name = items[index].name || 'Unknown Item';
-                    const desc = items[index].description || 'No description available.';
                     descriptionArea.innerHTML = `
                         <div class="item-desc-name">${name}</div>
-                        <div class="item-desc-text">${desc}</div>
+                        <div class="item-desc-text">${this.ui.formatItemDescription(items[index])}</div>
                     `;
                 }
             });
@@ -132,10 +131,9 @@ class Shop {
             if (firstShopItem && descriptionArea) {
                 firstShopItem.classList.add('selected');
                 const name = items[0].name || 'Unknown Item';
-                const desc = items[0].description || 'No description available.';
                 descriptionArea.innerHTML = `
                     <div class="item-desc-name">${name}</div>
-                    <div class="item-desc-text">${desc}</div>
+                    <div class="item-desc-text">${this.ui.formatItemDescription(items[0])}</div>
                 `;
             }
         }
@@ -154,16 +152,23 @@ class Shop {
             return;
         }
 
-        const freeSlot = this.game.player.findFreeInventorySlot();
-        if (freeSlot === -1) {
-            this.game.addLog("Your inventory is full!");
-            return;
-        }
+        if (item.isRelic) {
+            this.game.player.spendGold(item.buyPrice);
+            this.game.player.addRelic(item);
+            this.game.addLog(`You bought ${item.name} for ${item.buyPrice} gold.`);
+            this.game.currentShopItems[itemIndex].bought = true;
+        } else {
+            const freeSlot = this.game.player.findFreeInventorySlot();
+            if (freeSlot === -1) {
+                this.game.addLog("Your inventory is full!");
+                return;
+            }
 
-        this.game.player.spendGold(item.buyPrice);
-        this.game.player.addItem(item);
-        this.game.addLog(`You bought ${item.name} for ${item.buyPrice} gold.`);
-        this.game.currentShopItems[itemIndex].bought = true;
+            this.game.player.spendGold(item.buyPrice);
+            this.game.player.addItem(item);
+            this.game.addLog(`You bought ${item.name} for ${item.buyPrice} gold.`);
+            this.game.currentShopItems[itemIndex].bought = true;
+        }
 
         const shopItemsContainer = this.ui.shopArea.querySelector('.shop-items-container');
         const scrollPosition = shopItemsContainer ? shopItemsContainer.scrollTop : 0;
@@ -267,10 +272,36 @@ class Shop {
              if (itemData) {
                  const baseValue = itemData.value || 0;
                  itemData.buyPrice = Math.ceil(baseValue * 1.3 + this.game.getRandomInt(0, Math.floor(baseValue * 0.2)));
+                 
+                 // Relic: Shops are 20% cheaper
+                 if (this.game.player.hasRelic('relic_shop_discount')) {
+                     itemData.buyPrice = Math.floor(itemData.buyPrice * 0.8);
+                 }
+                 
                  items.push(itemData);
              } else {
                   console.warn(`Failed to create item instance for ID: ${itemId}`);
              }
+        }
+
+        // Add 1 random relic
+        const relicIds = Object.keys(RELICS).filter(id => id !== 'relic_starting' && !this.game.player.hasRelic(id));
+        if (relicIds.length > 0) {
+            const randomRelicId = relicIds[this.game.getRandomInt(0, relicIds.length - 1)];
+            const relicData = RELICS[randomRelicId];
+            const relicItem = {
+                ...relicData,
+                isRelic: true,
+                buyPrice: this.game.getRandomInt(50, 100),
+                type: 'relic'
+            };
+            
+            // Relic: Shops are 20% cheaper
+            if (this.game.player.hasRelic('relic_shop_discount')) {
+                relicItem.buyPrice = Math.floor(relicItem.buyPrice * 0.8);
+            }
+            
+            items.push(relicItem);
         }
 
         return items;

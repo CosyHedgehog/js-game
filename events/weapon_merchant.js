@@ -171,14 +171,44 @@ class WeaponMerchant {
                      ${items.map((item, index) => {
                          const isBought = item.bought === true;
                          const canAfford = this.game.player.gold >= item.buyPrice;
+
+                         let itemDisplay = '';
+                         const spriteKey = item.baseId || item.id;
+                         const baseSpriteSVG = window.itemSprites && window.itemSprites[spriteKey];
+
+                         if (baseSpriteSVG) {
+                             let finalSVG = baseSpriteSVG;
+                             // Apply weapon effects (sharpened/honed are common in merchant)
+                             if (item.name.includes("Sharpened") && window.spriteEffects && window.spriteEffects.sharpened) {
+                                 finalSVG = finalSVG.replace("</svg>", window.spriteEffects.sharpened + "</svg>");
+                             } else if (item.name.includes("Honed") && window.spriteEffects && window.spriteEffects.honed) {
+                                 finalSVG = finalSVG.replace("</svg>", window.spriteEffects.honed + "</svg>");
+                             }
+                             
+                             // Default checks just in case they are set directly
+                             if (item.isSharpened && window.spriteEffects && window.spriteEffects.sharpened) {
+                                 finalSVG = finalSVG.replace("</svg>", window.spriteEffects.sharpened + "</svg>");
+                             }
+                             if (item.isHoned && window.spriteEffects && window.spriteEffects.honed) {
+                                 finalSVG = finalSVG.replace("</svg>", window.spriteEffects.honed + "</svg>");
+                             }
+
+                             itemDisplay = `<div class="sprite-container shop-item-sprite-container"><div class="weapon-svg">${finalSVG}</div></div>`;
+                         } else {
+                             itemDisplay = `<div class="shop-item-name-text">${item.name}</div>`;
+                         }
+
                          return `
                              <div class="shop-item ${isBought ? 'item-bought' : ''}" data-item-id="${item.id}">
-                                 <div class="shop-item-info">
-                                     <span class="shop-item-name">${item.name}</span>
-                                     <span class="shop-item-price">
-                                         <span class="original-price">${item.originalPrice} gold</span>
-                                         <span class="discounted-price">${item.buyPrice} gold</span>
-                                     </span>
+                                 <div class="shop-item-main-content">
+                                     ${itemDisplay}
+                                     <div class="shop-item-details">
+                                         <div class="shop-item-name">${item.name}</div>
+                                         <div class="shop-item-price">
+                                             <span class="original-price">${item.originalPrice} gold</span>
+                                             <span class="discounted-price">${item.buyPrice} gold</span>
+                                         </div>
+                                     </div>
                                  </div>
                                  <button class="shop-item-button" data-index="${index}" ${isBought || !canAfford ? 'disabled' : ''}>
                                      ${isBought ? 'Bought' : 'Buy'}
@@ -208,10 +238,9 @@ class WeaponMerchant {
              if (firstItemDiv && descriptionBox) {
                  firstItemDiv.classList.add('selected');
                  const name = items[0].name || 'Unknown Weapon';
-                 const desc = items[0].description || 'No description available.';
                  descriptionBox.innerHTML = `
                      <div class="item-desc-name">${name}</div>
-                     <div class="item-desc-text">${desc}</div>
+                     <div class="item-desc-text">${this.ui.formatItemDescription(items[0])}</div>
                  `;
              }
          }
@@ -232,10 +261,9 @@ class WeaponMerchant {
              itemDiv.addEventListener('mouseenter', () => {
                  if (itemData && descriptionBox) {
                      const name = itemData.name || 'Unknown Weapon';
-                     const desc = itemData.description || 'No description available.';
                      descriptionBox.innerHTML = `
                          <div class="item-desc-name">${name}</div>
-                         <div class="item-desc-text">${desc}</div>
+                         <div class="item-desc-text">${this.ui.formatItemDescription(itemData)}</div>
                      `;
                      itemDivs.forEach(el => el.classList.remove('selected'));
                      itemDiv.classList.add('selected');

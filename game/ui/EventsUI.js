@@ -52,6 +52,7 @@ class EventsUI {
                 discountBadge.style.position = 'absolute';
                 discountBadge.style.top = '8px';
                 discountBadge.style.right = '8px';
+                discountBadge.style.left = 'auto'; // Prevent stretching
                 discountBadge.style.fontSize = '0.8em';
                 discountBadge.style.padding = '3px 6px';
                 cardContent.appendChild(discountBadge);
@@ -74,32 +75,40 @@ class EventsUI {
 
             const description = document.createElement('div');
             description.classList.add('choice-description');
+if (eventType === 'monster') {
+    card.classList.add('choice-monster');
+    const monster = MONSTERS[encounter.monsterId];
+    if (monster) {
+        let descriptionHTML = '';
+        if (monster.description) {
+            descriptionHTML += `<div class="monster-description-summary">${monster.description}</div>`;
+        }
 
-            if (eventType === 'monster') {
-                const monster = MONSTERS[encounter.monsterId];
-                if (monster) {
-                    let descriptionHTML = '';
-                    if (monster.description) {
-                        descriptionHTML += `<div class="monster-description-summary">${monster.description}</div>`;
-                    }
+        // Total XP = Kill XP + Completion XP (1)
+        let killXp = monster.difficulty === 'easy' ? 1 : (monster.difficulty === 'medium' ? 2 : 3);
+        let totalXp = killXp + 1;
 
-                    descriptionHTML += `<div class="monster-stats-summary">
-                        <div>❤️ HP: ${monster.health}</div>
-                        <div>⚔️ Atk: ${monster.attack}</div>
-                        <div>🛡️ Def: ${monster.defense}</div>
-                        <div>⚡ Spd: ${monster.speed}s</div>
-                        <div>💰 Gold: ${monster.goldDrop[0]}-${monster.goldDrop[1]}</div>
-                    </div>`;
-                    if (monster.mechanics) {
-                        descriptionHTML += `<div class="monster-mechanics-summary">✨ ${monster.mechanics}</div>`;
-                    }
-                    description.innerHTML = descriptionHTML;
-                } else {
-                    description.innerHTML = "Error: Monster data not found.";
-                }
-            } else {
-                description.innerHTML = this.ui.game.getEncounterDetails(encounter);
-            }
+        descriptionHTML += `<div class="monster-stats-summary">
+            <div>❤️ HP: ${monster.health}</div>
+            <div>⚔️ Atk: ${monster.attack}</div>
+            <div>🛡️ Def: ${monster.defense}</div>
+            <div>⚡ Spd: ${monster.speed}s</div>
+            <div>💰 Gold: ${monster.goldDrop[0]}-${monster.goldDrop[1]}</div>
+            <div style="color: #64B5F6;">📈 XP: ${totalXp}</div>
+        </div>`;
+        if (monster.mechanics) {
+            descriptionHTML += `<div class="monster-mechanics-summary">✨ ${monster.mechanics}</div>`;
+        }
+        description.innerHTML = descriptionHTML;
+    } else {
+        description.innerHTML = "Error: Monster data not found.";
+    }
+} else {
+    let details = this.ui.game.getEncounterDetails(encounter);
+    // Add XP info for non-monster events
+    details += `<div style="margin-top: 10px; color: #64B5F6; font-size: 0.9em;">📈 XP: 1</div>`;
+    description.innerHTML = details;
+}
             cardContent.appendChild(description);
 
             const startButton = document.createElement('button');

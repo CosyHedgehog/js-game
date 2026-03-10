@@ -70,8 +70,15 @@ class TreasureRoom {
 
     handle() {
         this.game.state = 'treasure_room';
+        // OLD WAY:
+        /*
         this.game.addLog("You enter a room filled with chests of varying make.");
         this.showChestSelectionUI();
+        */
+
+        // NEW INSTANT WAY:
+        this.game.addLog("You find a treasure chest tucked away in the corner.");
+        this.openBasicChest(this.CHESTS.treasure);
     }
 
     showChestSelectionUI() {

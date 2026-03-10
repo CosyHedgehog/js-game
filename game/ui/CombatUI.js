@@ -67,7 +67,7 @@ class CombatUI {
         if (playerTimerEl) playerTimerEl.textContent = playerTimer.toFixed(1);
         if (playerTimerBar) {
             const playerTotalTime = this.ui.game.player.getAttackSpeed();
-            const playerProgress = 1 - (playerTimer / playerTotalTime);
+            const playerProgress = this.ui.game.currentCombat.isStarted ? (1 - (playerTimer / playerTotalTime)) : 0;
             playerTimerBar.style.width = `${Math.min(100, playerProgress * 100)}%`;
             const playerContainer = playerTimerBar.closest('.attack-timer');
             if (playerContainer) {
@@ -84,7 +84,11 @@ class CombatUI {
                     playerTimerBar.style.backgroundColor = '#ffd700';
                 } else {
                     playerContainer.classList.remove('player-delayed');
-                    playerTimerBar.style.width = `${1 - (playerTimer - this.ui.game.player.getAttackSpeed)}%`;
+                    if (this.ui.game.currentCombat.isStarted) {
+                        playerTimerBar.style.width = `${(1 - (playerTimer / playerTotalTime)) * 100}%`;
+                    } else {
+                        playerTimerBar.style.width = `0%`; // Full (ready to attack) before start
+                    }
                     playerTimerBar.style.backgroundColor = '';
                 }
             }
@@ -93,7 +97,7 @@ class CombatUI {
         if (enemyTimerEl) enemyTimerEl.textContent = enemyTimer.toFixed(1);
         if (enemyTimerBar) {
             const enemyTotalTime = this.ui.game.currentCombat.enemy.currentSpeed;
-            const enemyProgress = 1 - (enemyTimer / enemyTotalTime);
+            const enemyProgress = this.ui.game.currentCombat.isStarted ? (1 - (enemyTimer / enemyTotalTime)) : 0;
             enemyTimerBar.style.width = `${Math.min(100, enemyProgress * 100)}%`;
         }
 

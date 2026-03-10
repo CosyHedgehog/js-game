@@ -100,7 +100,7 @@ class Loot {
                     `;
 
                 const nameSpan = itemDiv.querySelector('.loot-item-name');
-                nameSpan.addEventListener('mouseenter', (e) => this.ui.showTooltip(item.description || 'No description', this.ui.itemTooltip, e));
+                nameSpan.addEventListener('mouseenter', (e) => this.ui.showTooltip(this.ui.formatItemDescription(item), this.ui.itemTooltip, e));
                 nameSpan.addEventListener('mouseleave', () => this.ui.hideTooltip(this.ui.itemTooltip));
 
                 const takeButton = itemDiv.querySelector('.loot-item-button');
@@ -116,7 +116,7 @@ class Loot {
                 }
 
                 itemDiv.addEventListener('mouseenter', () => {
-                    descriptionBox.textContent = item.description || 'No description available.';
+                    descriptionBox.innerHTML = this.ui.formatItemDescription(item);
                 });
 
                 itemDiv.addEventListener('mouseleave', () => {

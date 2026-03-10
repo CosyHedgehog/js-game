@@ -32,6 +32,8 @@
     <link rel="stylesheet" href="css/shrine.css">
     <link rel="stylesheet" href="css/treasure_room.css">
     <link rel="stylesheet" href="css/sprites.css">
+    <link rel="stylesheet" href="css/relics.css">
+    <link rel="stylesheet" href="css/relic_room.css">
   </head>
   <body>
     <div id="game-container">
@@ -39,26 +41,36 @@
         <div id="game-body">
           <div id="left-column">
             <div id="area-description" data-tooltip-target="stat"></div>
+            <div id="player-level-area">
+              <div class="level-display">Level <span id="stat-level">1</span></div>
+              <div class="xp-bar-container">
+                <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+                <div class="xp-text"><span id="stat-xp">0</span>/<span id="stat-xp-max">10</span> XP</div>
+              </div>
+            </div>
             <div id="player-stats-area-2">
               <div class="stats-grid">
-                <div class="stat-item">
-                  <span class="stat-label">HP</span>
-                  <span><span id="stat-health-2">0</span>/<span id="stat-max-health-2">0</span></span>
+                <div class="stat-item" style="grid-template-columns: min-content 1fr; display: grid;">
+                  <span class="stat-label">❤️</span>
+                  <div style="width: 100%; height: 18px; background-color: #333; border-radius: 9px; position: relative; overflow: hidden; border: 1px solid #444; grid-column: 2;">
+                    <div id="stat-health-bar-fill" class="health-bar-fill" style="width: 100%; height: 100%; background: linear-gradient(to right, #ff5f6d, #ffc371); transition: width 0.3s ease-out;"></div>
+                    <div class="xp-text"><span id="stat-health-2">0</span>/<span id="stat-max-health-2">0</span></div>
+                  </div>
                 </div>
                 <div class="stat-item">
-                  <span class="stat-label">Attack</span>
+                  <span class="stat-label">⚔️</span>
                   <span id="stat-attack-2">0</span>
                 </div>
                 <div class="stat-item">
-                  <span class="stat-label">Defense</span>
+                  <span class="stat-label">🛡️</span>
                   <span id="stat-defense-2">0</span>
                 </div>
                 <div class="stat-item">
-                  <span class="stat-label">Speed</span>
+                  <span class="stat-label">💨</span>
                   <span id="stat-speed-2">0.0s</span>
                 </div>
                 <div class="stat-item">
-                  <span class="stat-label">DPS</span>
+                  <span class="stat-label">📈</span>
                   <span id="stat-dps-2">0.0</span>
                 </div>
               </div>
@@ -84,8 +96,10 @@
             <div id="stat-tooltip" class="tooltip hidden"></div>
           </div>
 
-          <div id="main-area">
-            <div id="main-content">
+          <div id="main-column" style="display: flex; flex-direction: column;">
+            <div id="relics-panel" class="relics-panel hidden"></div>
+            <div id="main-area">
+              <div id="main-content">
               <div id="output-log-area" class="hidden">
                 <div class="log-header">
                   <h3>Combat Log</h3>
@@ -179,7 +193,13 @@
                   </div>
                 </div>
                 <div class="combat-controls">
-                  <button id="combat-run-button">Run (5 damage)</button>
+                  <button id="combat-start-button">Start Fight</button>
+                  <div class="combat-speed-controls hidden">
+                    <button id="combat-pause-button" class="speed-btn">Pause</button>
+                    <button id="combat-speed-05" class="speed-btn" data-speed="0.5">0.5x</button>
+                    <button id="combat-speed-1" class="speed-btn active" data-speed="1">1x</button>
+                    <button id="combat-speed-2" class="speed-btn" data-speed="2">2x</button>
+                  </div>
                 </div>
               </div>
               <div id="shop-area" class="hidden">
@@ -206,6 +226,7 @@
               <div id="treasure-room-area" class="hidden"></div>
             </div>
           </div>
+        </div>
 
           <div id="right-column">
             <div id="inventory-area">
@@ -225,6 +246,7 @@
       </div>
     </div>
 
+    <script src="data/relics.js"></script>
     <!-- Items -->
     <script src="data/items/weapons.js"></script>
     <script src="data/items/armor.js"></script>
@@ -267,6 +289,7 @@
     <script src="events/shrine.js"></script>
     <script src="events/TreasureRoom.js"></script>
 
+    <script src="events/relic_room.js"></script>
     <!-- UI -->
     <script src="game/ui/CacheManager.js"></script>
     <script src="game/ui/InventoryUI.js"></script>
@@ -279,6 +302,7 @@
     <script src="game/ui/SplatUI.js"></script>
     <script src="game/ui/EventsUI.js"></script>
     <script src="game/ui/RoundUI.js"></script>
+    <script src="game/ui/RelicsUI.js"></script>
     <script src="game/ui/EndUI.js"></script>
     <script src="game/ui/AnimationUI.js"></script>
     <script src="game/ui.js"></script>

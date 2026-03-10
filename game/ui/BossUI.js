@@ -77,6 +77,11 @@ class BossUI {
                         <span class="stat-value">${bossData.speed}s</span>
                         <span class="stat-label">Speed</span>
                     </div>
+                    <div class="monster-stat">
+                        <span class="stat-icon">📈 XP</span>
+                        <span class="stat-value">${this.ui.game.player.hasRelic('relic_boss_xp_bonus') ? 8 : 3}</span>
+                        <span class="stat-label">XP</span>
+                    </div>
                 </div>
                 ${bossData.mechanics ? `<div class="monster-special">${bossData.mechanics}</div>` : ''}
             </div>

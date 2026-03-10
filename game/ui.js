@@ -14,12 +14,14 @@ class UI {
         this.EndUI = new EndUI(this);
         this.animationUI = new AnimationUI(this);
         this.startingUI = new Starting(this);
+        this.relicsUI = new RelicsUI(this);
     }
 
     renderAll() {
         this.renderInventory();
         this.renderEquipment();
         this.updatePlayerStats();
+        this.renderRelics();
     }
 
     clearMainArea() { this.cache.clearMainArea(); this.renderAll(); }
@@ -30,7 +32,8 @@ class UI {
     renderArea(areaName) { this.areaUI.render(areaName); }
     renderInventory() { this.inventoryUI.render(); }
     renderEquipment() { this.equipmentUI.render(); }
-    updatePlayerStats() { this.statsUI.render(); }
+    updatePlayerStats() { this.statsUI.render(); this.renderRelics(); }
+    renderRelics() { this.relicsUI.render(); }
     renderCombat(player, enemy) { this.combatUI.render(player, enemy); }
     renderBossEncounter(bossData, bossId) { this.bossUI.render(bossData, bossId); }
     updateCombatTimers(playerTimer, enemyTimer, playerDelay = 0,
@@ -49,6 +52,27 @@ class UI {
     addStatTooltipListeners() { this.tooltipManager.addStatTooltipListeners(); }
     showEndScreen(win) { this.EndUI.render(win); }
     playPlayerAnimation(animationClass, duration) { this.animationUI.playPlayerAnimation(animationClass, duration); }
+
+    formatItemDescription(item) {
+        if (!item) return '';
+        let desc = item.description || 'No description available.';
+        const levelReq = item.levelRequirement;
+
+        if (levelReq !== undefined) {
+            const playerLevel = this.game.player.level;
+            const color = playerLevel >= levelReq ? '#4CAF50' : '#f44336';
+            const replacement = `<span style="color: ${color}; font-weight: bold;">Level Required: ${levelReq}</span>`;
+            
+            // Check if it's already in the description (from data files)
+            if (desc.includes('Level Required:')) {
+                desc = desc.replace(/Level Required: \d+/, replacement);
+            } else {
+                // If not in description, append it
+                desc = `${replacement}<br>${desc}`;
+            }
+        }
+        return desc.replace(/\n/g, '<br>');
+    }
 
     triggerEnemyFormSwitchAnimation(newForm) {
         if (this.combatUI && typeof this.combatUI.triggerEnemyFormSwitchAnimation === 'function') {

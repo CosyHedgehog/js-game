@@ -85,13 +85,21 @@ html {
     align-items: stretch;
 }
 
-#main-area {
+#main-column {
     width: 800px;
     max-width: 800px;
     flex-grow: 0;
     flex-shrink: 0;
     margin-left: auto;
     margin-right: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#main-area {
+    width: 100%;
+    max-width: 100%;
     height: calc(100vh - 200px);
     max-height: calc(100vh - 200px);
     background-color: #222;
@@ -295,12 +303,17 @@ html {
         padding: 5px;
     }
 
-    #main-area {
+    #main-column {
         width: 100%;
         max-width: 100%;
         height: auto;
         max-height: none;
         order: 2;
+    }
+
+    #main-area {
+        height: auto;
+        max-height: none;
     }
 
     #main-content {
@@ -360,8 +373,8 @@ html {
     }
 
     #main-area {
-        height: calc(100vh - 40px);
-        max-height: calc(100vh - 40px);
+        height: auto;
+        max-height: calc(100vh - 80px);
         order: 0;
     }
 
@@ -391,7 +404,7 @@ html {
             flex-direction: column;
             align-items: center;
         }
-        #main-area, #left-column, #right-column {
+        #main-column, #main-area, #left-column, #right-column {
             width: 100%;
             max-width: 100%;
             order: 0;

@@ -95,7 +95,14 @@ class Rest {
         const healRange = REST_FIRE_MAX_HEAL_PERCENT - REST_FIRE_MIN_HEAL_PERCENT;
         const healPercent = REST_FIRE_MIN_HEAL_PERCENT + Math.random() * healRange;
         const healAmount = Math.floor(this.game.player.getMaxHealth() * healPercent);
-        const actualHealed = this.game.player.heal(healAmount);
+        let actualHealed = this.game.player.heal(healAmount);
+        
+        // Relic: +1 health when resting
+        if (this.game.player.hasRelic('relic_rest_bonus')) {
+            const relicHeal = this.game.player.heal(1);
+            actualHealed += relicHeal;
+            this.game.addLog(`<span style="color: #4CAF50;">Relic! You recover an additional 1 HP while resting.</span>`);
+        }
 
         let message = `You rest by the fire and recover ${actualHealed} HP.`;
         this.game.addLog(message);
@@ -124,13 +131,26 @@ class Rest {
         // Use constant for max HP increase
         const maxHpIncrease = REST_SLEEP_MAX_HP_INCREASE;
         this.game.player.maxHealth += maxHpIncrease;
+        
+        let relicHealed = 0;
+        // Relic: +1 health when resting
+        if (this.game.player.hasRelic('relic_rest_bonus')) {
+            relicHealed = this.game.player.heal(1);
+            this.game.addLog(`<span style="color: #4CAF50;">Relic! You recover an additional 1 HP while resting.</span>`);
+        }
 
         let message = `You sleep soundly. Your maximum HP increases by ${maxHpIncrease} (now ${this.game.player.getMaxHealth()}).`;
+        if (relicHealed > 0) message += ` You also recover 1 HP.`;
         this.game.addLog(message);
 
         this.ui.updatePlayerStats();
 
         this.ui.createDamageSplat('#rest-area .rest-campfire-container', `+${maxHpIncrease} Max HP`, 'max-hp');
+        if (relicHealed > 0) {
+            setTimeout(() => {
+                this.ui.createDamageSplat('#rest-area .rest-campfire-container', relicHealed, 'heal');
+            }, 500);
+        }
 
         this.addContinueButton();
     }
@@ -160,7 +180,14 @@ class Rest {
                 const healRange = REST_MEDITATE_MAX_HEAL_PERCENT - REST_MEDITATE_MIN_HEAL_PERCENT;
                 const healPercent = REST_MEDITATE_MIN_HEAL_PERCENT + Math.random() * healRange;
                 const healAmount = Math.floor(this.game.player.getMaxHealth() * healPercent);
-                const actualHealed = this.game.player.heal(healAmount);
+                let actualHealed = this.game.player.heal(healAmount);
+                
+                // Relic: +1 health when resting
+                if (this.game.player.hasRelic('relic_rest_bonus')) {
+                    const relicHeal = this.game.player.heal(1);
+                    actualHealed += relicHeal;
+                    this.game.addLog(`<span style="color: #4CAF50;">Relic! You recover an additional 1 HP while resting.</span>`);
+                }
 
                 let message = `You meditate, strengthening your body and mind. Max HP +${maxHpIncrease} (now ${this.game.player.getMaxHealth()}).`;
                 if (actualHealed > 0) {

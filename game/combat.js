@@ -23,6 +23,7 @@ class Combat {
             formSwitchTimer: enemy.hasFormSwitching ? enemy.formSwitchInterval : null,
             regenerationTickCooldown: enemy.hasRegeneration ? enemy.regenerationInterval ? 1 : null : null,
             regenerationTickInterval: enemy.hasRegeneration ? enemy.regenerationInterval : null,
+            isBoss: [10, 20, 30].includes(game.currentRound) || enemy.isBoss
         };
         this.game = game;
         this.ui = ui;
@@ -39,19 +40,59 @@ class Combat {
         this.player.attackTimerPaused = false;
 
         this.player.activeEffects = {};
-        // this.player.slimedItems = {}; // REMOVED - Initialized in Player class
+        
+        this.speedMultiplier = 1.0;
+        this.isPaused = false;
+        this.isStarted = false;
 
-        const runButton = document.getElementById('combat-run-button');
-        if (runButton) {
-            const minDamage = Math.floor(this.enemy.attack * 1);
-            const maxDamage = Math.floor(this.enemy.attack * 3);
-            runButton.textContent = `Run (${minDamage}-${maxDamage} damage)`;
-            runButton.onclick = () => this.handleRun();
+        this.setupControls();
+    }
+
+    setupControls() {
+        const startBtn = document.getElementById('combat-start-button');
+        const pauseBtn = document.getElementById('combat-pause-button');
+        const speed05Btn = document.getElementById('combat-speed-05');
+        const speed1Btn = document.getElementById('combat-speed-1');
+        const speed2Btn = document.getElementById('combat-speed-2');
+        const speedControls = document.querySelector('.combat-speed-controls');
+
+        if (speedControls) {
+            speedControls.classList.add('hidden');
         }
+
+        if (startBtn) {
+            startBtn.classList.remove('hidden');
+            startBtn.onclick = () => this.startCombat();
+        }
+
+        if (pauseBtn) {
+            pauseBtn.onclick = () => {
+                this.isPaused = !this.isPaused;
+                pauseBtn.textContent = this.isPaused ? "Resume" : "Pause";
+                pauseBtn.classList.toggle('active', this.isPaused);
+            };
+        }
+
+        const setSpeed = (speed, btn) => {
+            this.speedMultiplier = speed;
+            [speed05Btn, speed1Btn, speed2Btn].forEach(b => b?.classList.remove('active'));
+            btn?.classList.add('active');
+        };
+
+        if (speed05Btn) speed05Btn.onclick = () => setSpeed(0.5, speed05Btn);
+        if (speed1Btn) speed1Btn.onclick = () => setSpeed(1.0, speed1Btn);
+        if (speed2Btn) speed2Btn.onclick = () => setSpeed(2.0, speed2Btn);
+    }
+
+    startCombat() {
+        this.isStarted = true;
+        document.getElementById('combat-start-button')?.classList.add('hidden');
+        document.querySelector('.combat-speed-controls')?.classList.remove('hidden');
+        this.game.addLog("The fight begins!");
     }
 
     start() {
-        this.game.addLog(`Combat started: Player vs ${this.enemy.name}!`);
+        this.game.addLog(`You encounter a ${this.enemy.name}!`);
 
         this.player.attackTimer = 0;
         this.enemy.attackTimer = 0;
@@ -69,43 +110,12 @@ class Combat {
         this.ui.renderCombat(this.player, this.enemy);
         this.player.attackTimer = this.player.getAttackSpeed();
         this.enemy.attackTimer = this.enemy.speed;
-
-        const runButton = document.getElementById('combat-run-button');
-        if (runButton) {
-            const isBossRound = [10, 20, 30].includes(this.game.currentRound);
-            let tooltipText = "";
-
-            if (isBossRound) {
-                runButton.disabled = true;
-                if (this.game.currentRound === 30) {
-                    tooltipText = "No escape!";
-                } else {
-                    tooltipText = "To the death!";
-                }
-                runButton.textContent = "Run (Disabled)";
-                runButton.onclick = null;
-            } else {
-                runButton.disabled = false;
-                const minDamage = Math.floor(this.enemy.attack * 1);
-                const maxDamage = Math.floor(this.enemy.attack * 3);
-                tooltipText = `Attempt to flee, taking ${minDamage}-${maxDamage} damage.`;
-                runButton.textContent = `Run (${minDamage}-${maxDamage} damage)`;
-                runButton.onclick = () => this.handleRun();
-            }
-
-            runButton.removeEventListener('mouseenter', runButton._tooltipEnterHandler);
-            runButton.removeEventListener('mouseleave', runButton._tooltipLeaveHandler);
-
-            const enterHandler = (e) => {
-                this.ui.showTooltip(tooltipText.replace(/\n/g, '<br>'), this.ui.statTooltip, e);
-            };
-            const leaveHandler = () => {
-                this.ui.hideTooltip(this.ui.statTooltip);
-            };
-
-            runButton.addEventListener('mouseenter', enterHandler);
-            runButton.addEventListener('mouseleave', leaveHandler);
-            runButton._tooltipEnterHandler = enterHandler; runButton._tooltipLeaveHandler = leaveHandler;
+        
+        // Relic: Enemies attack 10% slower
+        if (this.player.hasRelic('relic_slow_enemies')) {
+            this.enemy.speed *= 1.1;
+            this.enemy.currentSpeed *= 1.1;
+            this.enemy.attackTimer *= 1.1;
         }
 
         this.intervalId = setInterval(() => this.tick(), this.tickRate);
@@ -115,23 +125,27 @@ class Combat {
         if (this.game.ui.roundAreaElement) {
             this.game.ui.roundAreaElement.classList.remove('round-miniboss', 'round-finalboss');
         }
-        this.game.addLog(`You encounter a ${this.enemy.name}!`);
     }
 
     tick() {
         const now = Date.now();
         const delta = now - this.lastTickTime;
         this.lastTickTime = now;
-        const tickSeconds = delta / 1000;
+        
+        if (!this.isStarted || this.isPaused) return;
+
+        const tickSeconds = (delta / 1000) * this.speedMultiplier;
+        const scaledTimeScale = this.timeScale * this.speedMultiplier;
+        
         let playerActed = false;
         let enemyActed = false;
         let poisonDamageThisTick = 0;
 
         if (!this.player.attackTimerPaused) {
-            this.player.attackTimer = Math.max(0, this.player.attackTimer - this.timeScale);
+            this.player.attackTimer = Math.max(0, this.player.attackTimer - scaledTimeScale);
         }
         if (this.player.pendingActionDelay > 0) {
-            this.player.pendingActionDelay = Math.max(0, this.player.pendingActionDelay - this.timeScale);
+            this.player.pendingActionDelay = Math.max(0, this.player.pendingActionDelay - scaledTimeScale);
             
             // Update ALL active stun timer text elements
             const stunTimerElements = this.ui.inventoryGrid?.querySelectorAll('.stun-timer-text');
@@ -148,19 +162,19 @@ class Combat {
                 this.ui.renderInventory();
             }
         }
-        this.enemy.attackTimer = Math.max(0, this.enemy.attackTimer - this.timeScale);
+        this.enemy.attackTimer = Math.max(0, this.enemy.attackTimer - scaledTimeScale);
         if (this.enemy.breathAttackTimer !== null) {
-            this.enemy.breathAttackTimer = Math.max(0, this.enemy.breathAttackTimer - this.timeScale);
+            this.enemy.breathAttackTimer = Math.max(0, this.enemy.breathAttackTimer - scaledTimeScale);
         }
         if (this.enemy.timedStunTimer !== null) {
-            this.enemy.timedStunTimer = Math.max(0, this.enemy.timedStunTimer - this.timeScale);
+            this.enemy.timedStunTimer = Math.max(0, this.enemy.timedStunTimer - scaledTimeScale);
         }
         if (this.enemy.slimeAttackTimer !== null) {
-            this.enemy.slimeAttackTimer = Math.max(0, this.enemy.slimeAttackTimer - this.timeScale);
+            this.enemy.slimeAttackTimer = Math.max(0, this.enemy.slimeAttackTimer - scaledTimeScale);
         }
 
         if (this.enemy.ferocityActive) {
-            this.enemy.ferocityTimer = Math.max(0, this.enemy.ferocityTimer - this.timeScale);
+            this.enemy.ferocityTimer = Math.max(0, this.enemy.ferocityTimer - scaledTimeScale);
             if (this.enemy.ferocityTimer <= 0) {
                 this.enemy.ferocityActive = false;
                 this.enemy.currentDefense -= this.enemy.ferocityDefBonus; this.game.addLog(`${this.enemy.name}'s ferocity fades.`);
@@ -204,7 +218,7 @@ class Combat {
         }
 
         if (this.enemy.regenerationActive) {
-            this.enemy.regenerationTimer = Math.max(0, this.enemy.regenerationTimer - this.timeScale);
+            this.enemy.regenerationTimer = Math.max(0, this.enemy.regenerationTimer - scaledTimeScale);
             if (this.enemy.regenerationTimer <= 0) {
                 const potentialHeal = this.enemy.regenerationAmount;
                 const actualHeal = (this.enemy.health < this.enemy.maxHealth) ? potentialHeal : 0;
@@ -224,7 +238,7 @@ class Combat {
 
         // --- Ent Regeneration (only if in regenerate form) ---
         if (this.enemy.hasRegeneration && this.enemy.currentForm === 'regenerate' && this.enemy.regenerationTickCooldown !== null) {
-            this.enemy.regenerationTickCooldown = Math.max(0, this.enemy.regenerationTickCooldown - this.timeScale);
+            this.enemy.regenerationTickCooldown = Math.max(0, this.enemy.regenerationTickCooldown - scaledTimeScale);
             
             if (this.enemy.regenerationTickCooldown <= 0) {
                 const healAmount = this.enemy.regenerationAmount; // Heal the full amount
@@ -319,7 +333,7 @@ class Combat {
         }
 
         if (this.enemy.hasFormSwitching && this.enemy.formSwitchTimer !== null) {
-            this.enemy.formSwitchTimer = Math.max(0, this.enemy.formSwitchTimer - this.timeScale);
+            this.enemy.formSwitchTimer = Math.max(0, this.enemy.formSwitchTimer - scaledTimeScale);
             if (this.enemy.formSwitchTimer <= 0) {
                 const oldForm = this.enemy.currentForm;
                 this.enemy.currentForm = (this.enemy.currentForm === 'thorns') ? 'regenerate' : 'thorns';
@@ -395,17 +409,50 @@ class Combat {
     }
 
     playerAttack() {
+        this.player.attacksCount++;
+        
         const playerAttackRoll = this.game.rollDamage(this.player.getAttack());
+        
+        // Relic: Attacks no longer rolls for 0
+        let finalPlayerAttackRoll = playerAttackRoll;
+        if (this.player.hasRelic('relic_no_zero_atk') && finalPlayerAttackRoll === 0 && this.player.getAttack() > 0) {
+            finalPlayerAttackRoll = 1;
+        }
+
         const enemyDefenseRoll = this.game.rollDamage(this.enemy.currentDefense || 0);
-        const actualBlocked = Math.min(playerAttackRoll, enemyDefenseRoll);
-        const damageDealt = Math.max(0, playerAttackRoll - enemyDefenseRoll);
+        const actualBlocked = Math.min(finalPlayerAttackRoll, enemyDefenseRoll);
+        let damageDealt = Math.max(0, finalPlayerAttackRoll - enemyDefenseRoll);
+
+        // Relic: Every 5 hits deal double damage
+        if (damageDealt > 0) {
+            this.player.hitsCount++;
+            if (this.player.hasRelic('relic_double_damage_every_5') && this.player.hitsCount % 5 === 0) {
+                damageDealt *= 2;
+                this.game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic! Double Damage!</span>`);
+            }
+        }
+
+        // Relic: Execute monsters at 10% or less health
+        if (this.player.hasRelic('relic_execute') && !this.enemy.isBoss && (this.enemy.health / this.enemy.maxHealth) <= 0.1) {
+            damageDealt = this.enemy.health;
+            this.game.addLog(`<span style="color: #f44336; font-weight: bold;">EXECUTE!</span>`);
+        }
 
         this.enemy.health = Math.max(0, this.enemy.health - damageDealt);
 
         if (damageDealt === 0 && actualBlocked > 0) {
             this.game.addLog(`You attack ${this.enemy.name} but they block all ${actualBlocked} damage!`);
         } else {
-            this.game.addLog(`You attack ${this.enemy.name} for ${damageDealt} damage. (${playerAttackRoll} - ${actualBlocked} blocked)`);
+            this.game.addLog(`You attack ${this.enemy.name} for ${damageDealt} damage. (${finalPlayerAttackRoll} - ${actualBlocked} blocked)`);
+        }
+
+        // Relic: Every 3 attacks heal 1
+        if (this.player.hasRelic('relic_heal_every_3_attacks') && this.player.attacksCount % 3 === 0) {
+            const healed = this.player.heal(1);
+            if (healed > 0) {
+                this.game.addLog(`<span style="color: #4CAF50;">Relic heals you for 1 HP.</span>`);
+                this.ui.updateCombatantHealth('player', this.player.health, this.player.maxHealth, 1, 0, true);
+            }
         }
 
         this.ui.updateCombatantHealth(
@@ -432,7 +479,7 @@ class Combat {
             }
         }
 
-        if (this.enemy.hasThorns && this.enemy.currentForm === 'thorns' && playerAttackRoll > 0) {
+        if (this.enemy.hasThorns && this.enemy.currentForm === 'thorns' && finalPlayerAttackRoll > 0) {
             const thornsDmg = this.enemy.thornsDamage;
             this.player.takeRawDamage(thornsDmg);
             this.game.addLog(`<span style="color: #e57373;">Thorns prick you for ${thornsDmg} damage!</span>`);
@@ -446,10 +493,24 @@ class Combat {
     enemyAttack() {
         const enemyAttackRoll = this.game.rollDamage(this.enemy.currentAttack);
         const playerDefenseRoll = this.game.rollDamage(this.player.getDefense());
-        const actualBlocked = Math.min(enemyAttackRoll, playerDefenseRoll);
-        const damageDealt = Math.max(0, enemyAttackRoll - playerDefenseRoll);
+        
+        // Relic: Defense no longer rolls for 0
+        let finalPlayerDefenseRoll = playerDefenseRoll;
+        if (this.player.hasRelic('relic_no_zero_def') && finalPlayerDefenseRoll === 0 && this.player.getDefense() > 0) {
+            finalPlayerDefenseRoll = 1;
+        }
+
+        const actualBlocked = Math.min(enemyAttackRoll, finalPlayerDefenseRoll);
+        const damageDealt = Math.max(0, enemyAttackRoll - finalPlayerDefenseRoll);
 
         this.player.health = Math.max(0, this.player.health - damageDealt);
+        
+        // Relic: Reflect 1 damage per attack
+        if (this.player.hasRelic('relic_reflect_damage')) {
+            this.enemy.health = Math.max(0, this.enemy.health - 1);
+            this.game.addLog(`<span style="color: #e57373;">Relic reflects 1 damage to ${this.enemy.name}!</span>`);
+            this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, 1, 0, false);
+        }
 
         let logMessage = `${this.enemy.name} attacks`;
         if (this.enemy.currentAttack > this.enemy.attack) {
@@ -592,66 +653,6 @@ class Combat {
         return combatEnded;
     }
 
-    handleRun() {
-        clearInterval(this.intervalId);
-        this.intervalId = null;
-
-        const multiplier = 1 + Math.random() * 2;
-        const runDamage = Math.floor(this.enemy.attack * multiplier);
-        this.player.takeRawDamage(runDamage);
-
-        this.ui.updatePlayerStats();
-
-        const playerSide = document.querySelector('.player-side');
-        if (playerSide) {
-            playerSide.classList.add('player-escape-animation');
-        }
-
-        setTimeout(() => {
-            const combatArea = document.querySelector('#combat-area');
-            if (combatArea) {
-                combatArea.classList.add('hidden');
-            }
-
-            const backdrop = document.createElement('div');
-            backdrop.className = 'escape-backdrop';
-            document.body.appendChild(backdrop);
-
-            const messageContainer = document.createElement('div');
-            messageContainer.className = 'escape-message-container';
-
-            const content = `
-                <h3>${this.player.health <= 0 ? 'Failed to Escape!' : 'Escape Successful!'}</h3>
-                <p>You fled from the ${this.enemy.name}...</p>
-                <p>But took <span style="color: #ff4444">${runDamage} damage</span> in the process!</p>
-                ${this.player.health <= 0 ?
-                    `<p style="color: #ff4444">Unfortunately, you didn't survive the escape attempt...</p>` :
-                    ''}
-                <button id="escape-continue">${this.player.health <= 0 ? 'Play Again' : 'Continue'}</button>
-            `;
-
-            messageContainer.innerHTML = content;
-            document.body.appendChild(messageContainer);
-
-            this.ui.createDamageSplat('.escape-message-container', runDamage, 'damage');
-
-            const continueButton = document.getElementById('escape-continue');
-            continueButton.onclick = () => {
-                messageContainer.remove();
-                backdrop.remove();
-                if (this.player.health <= 0) {
-                    this.game.addLog(`You were defeated while trying to escape from the ${this.enemy.name}...`);
-                    window.game = new Game();
-                    window.game.start();
-                } else {
-                    this.game.addLog(`You successfully fled from the ${this.enemy.name}!`);
-                    this.player.resetCombatBuffs();
-                    this.endCombat(false, true);
-                }
-            };
-        }, 250);
-    }
-
     endCombat(playerWon, ranAway = false) {
         this.player.resetCombatBuffs();
 
@@ -667,10 +668,72 @@ class Combat {
         this.player.activeEffects = {};
         
         if (playerWon) {
+            this.player.monsterKills++;
+            
+            // Add XP based on difficulty + 1 for completing the node
+            let xpGain = 1; // Base Kill XP
+            if (this.enemy.isBoss) {
+                xpGain = 2;
+                // Relic: +5 XP from bosses
+                if (this.player.hasRelic('relic_boss_xp_bonus')) {
+                    xpGain += 5;
+                }
+            } else {
+                // Regular monster XP based on difficulty
+                if (this.enemy.difficulty === 'easy') xpGain = 1;
+                else if (this.enemy.difficulty === 'medium') xpGain = 2;
+                else if (this.enemy.difficulty === 'hard') xpGain = 3;
+            }
+            
+            // TOTAL XP = xpGain + 1 (for node completion)
+            const totalXp = xpGain + 1;
+            
+            this.player.gainXp(totalXp);
+            this.game.addLog(`Gained ${totalXp} XP!`);
+
+            // Relic: Heal 5 health after a kill
+            if (this.player.hasRelic('relic_heal_on_kill')) {
+                const healed = this.player.heal(5);
+                if (healed > 0) {
+                    this.game.addLog(`<span style="color: #4CAF50;">Relic heals you for ${healed} HP after kill.</span>`);
+                }
+            }
+
+            // Relic: Heal to full after killing a boss
+            if (this.enemy.isBoss && this.player.hasRelic('relic_boss_heal_full')) {
+                this.player.health = this.player.getMaxHealth();
+                this.game.addLog(`<span style="color: #4CAF50; font-weight: bold;">Relic! Restored to full health!</span>`);
+            }
+
             this.game.addLog(`You defeated the ${this.enemy.name}!`);
 
-            const goldDropped = this.game.getRandomInt(this.enemy.goldDrop[0], this.enemy.goldDrop[1]);
+            let goldDropped = this.game.getRandomInt(this.enemy.goldDrop[0], this.enemy.goldDrop[1]);
+            
+            // Relic: +5 gold per monster kill
+            if (this.player.hasRelic('relic_gold_per_kill') && !this.enemy.isBoss) {
+                goldDropped += 5;
+            }
+            
+            // Relic: Bosses drop 25 more gold
+            if (this.player.hasRelic('relic_boss_gold_bonus') && this.enemy.isBoss) {
+                goldDropped += 25;
+            }
+
             const droppedItems = [];
+            
+            // Boss always drops a random relic
+            if (this.enemy.isBoss) {
+                const relicIds = Object.keys(RELICS).filter(id => id !== 'relic_starting' && !this.player.hasRelic(id));
+                if (relicIds.length > 0) {
+                    const randomRelicId = relicIds[this.game.getRandomInt(0, relicIds.length - 1)];
+                    const relic = RELICS[randomRelicId];
+                    // Since relics aren't items in inventory (yet?), I'll create a "relic item" wrapper or just add it directly.
+                    // The prompt says "Gain a random relic", "Bosses always drop a random relic".
+                    // I'll add it directly to player and log it.
+                    this.player.addRelic(relic);
+                }
+            }
+
             if (this.enemy.lootTable && this.enemy.lootTable.length > 0) {
                 this.enemy.lootTable.forEach(loot => {
                     if (loot.itemId === 'gold') return;

@@ -28,11 +28,16 @@ class CacheManager {
         this.ui.statTooltip = document.getElementById('stat-tooltip');
         this.ui.statHealth = document.getElementById('stat-health-2');
         this.ui.statMaxHealth = document.getElementById('stat-max-health-2');
+        this.ui.statHealthBarFill = document.getElementById('stat-health-bar-fill');
         this.ui.statAttack = document.getElementById('stat-attack-2');
         this.ui.statDefense = document.getElementById('stat-defense-2');
         this.ui.statSpeed = document.getElementById('stat-speed-2');
         this.ui.statGold = document.getElementById('stat-gold-2');
         this.ui.statRound = document.getElementById('stat-round');
+        this.ui.statLevel = document.getElementById('stat-level');
+        this.ui.statXp = document.getElementById('stat-xp');
+        this.ui.statXpMax = document.getElementById('stat-xp-max');
+        this.ui.xpBarFill = document.getElementById('xp-bar-fill');
         this.ui.combatPlayerHp = document.getElementById('combat-player-hp');
         this.ui.combatEnemyHp = document.getElementById('combat-enemy-hp');
         this.ui.combatPlayerTimer = document.getElementById('combat-player-timer');
@@ -105,6 +110,7 @@ class CacheManager {
 
         this.ui.statHealth = document.getElementById('stat-health-2');
         this.ui.statMaxHealth = document.getElementById('stat-max-health-2');
+        this.ui.statHealthBarFill = document.getElementById('stat-health-bar-fill');
         this.ui.statAttack = document.getElementById('stat-attack-2');
         this.ui.statDefense = document.getElementById('stat-defense-2');
         this.ui.statSpeed = document.getElementById('stat-speed-2');
@@ -159,6 +165,7 @@ class CacheManager {
         document.getElementById('armourer-area')?.remove();
         document.getElementById('alchemist-area')?.remove();
         document.getElementById('starting-pack-area')?.remove();
+        document.getElementById('relic-room-event')?.remove();
         document.getElementById('area-transition-screen')?.remove();
         this.ui.treasureRoomArea?.classList.add('hidden');
         this.cacheDynamicElements();

@@ -225,9 +225,9 @@ class InventoryUI {
                         tooltipContent += `<div class="tooltip-action">${currentActionText}</div>`;
                     }
                     tooltipContent += `<div class="tooltip-item-name">${item.name}</div>`;
-                    tooltipContent += item.description || 'No description';
+                    tooltipContent += this.ui.formatItemDescription(item);
 
-                    this.ui.showTooltip(tooltipContent.replace(/\n/g, '<br>'), this.ui.itemTooltip, e);
+                    this.ui.showTooltip(tooltipContent, this.ui.itemTooltip, e);
                 };
                 const leaveHandler = () => {
                     this.ui.hideTooltip(this.ui.itemTooltip);

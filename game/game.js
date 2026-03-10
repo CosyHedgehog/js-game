@@ -32,8 +32,6 @@ class Game {
 
         this.shop = new Shop(this, this.ui);
         this.alchemist = new Alchemist(this, this.ui);
-        this.armorsmith = new Armoury(this, this.ui);
-        this.sharpen = new Sharpen(this, this.ui);
         this.blacksmith = new Blacksmith(this, this.ui);
         // this.trap = new Trap(this, this.ui); // Removed old Trap instance
         this.weaponMerchant = new WeaponMerchant(this, this.ui);
@@ -51,7 +49,7 @@ class Game {
         this.globalTickRate = 500; // Tick every 500ms
         this.lastGlobalTickTime = Date.now();
 
-        this.addLog = this.addLog.bind(this);
+        this.relicRoomVisitedInBlock = false;
 
         this.eventHandlers = {
             'MonsterHandler': Monster, 
@@ -64,23 +62,26 @@ class Game {
             // 'TrapHandler': this.trap,  // Removed old handler
             'WeaponMerchantHandler': this.weaponMerchant, 
             'ShrineHandler': new Shrine(this, this.ui), 
-            'TreasureRoomHandler': new TreasureRoom(this, this.ui) // Added new handler instance
+            'TreasureRoomHandler': new TreasureRoom(this, this.ui),
+            'RelicRoomHandler': RelicRoom,
+            'SharpenHandler': Sharpen,
+            'ArmouryHandler': Armoury
         };
         // --- End Handler Registry ---
     }
 
     EVENT_PROBABILITY = [
         { type: 'monster', weight: 40 },
-        { type: 'rest', weight: 10 }, // DONE
-        { type: 'shop', weight: 10 }, // DONE
-        { type: 'alchemist', weight: 5 }, // DONE
-        // { type: 'treasure_chest', weight: 10 }, // Removed
-        { type: 'forge', weight: 10 }, // DONE
-        { type: 'fishing', weight: 10 }, // Corrected weight for consistency
-        // { type: 'trap', weight: 10 }, // Removed
+        { type: 'rest', weight: 10 }, 
+        { type: 'shop', weight: 10 }, 
+        { type: 'alchemist', weight: 5 }, 
+        { type: 'weapon_station', weight: 5 },
+        { type: 'armour_station', weight: 5 },
+        { type: 'fishing', weight: 10 }, 
         { type: 'weapon_merchant', weight: 5 },
-        { type: 'treasure_room', weight: 15 }, // Added new event probability
-        { type: 'ancient_shrine', weight: 5} // Added shrine probability
+        { type: 'treasure_room', weight: 5 }, 
+        { type: 'ancient_shrine', weight: 5}, 
+        { type: 'relic_room', weight: 0}
     ];
 
     start() {
@@ -101,11 +102,16 @@ class Game {
 
         this.player.equipItem(0);
         this.player.equipItem(3);
+        this.player.gold = 0;
+        
+        // Give starting relic
+        this.player.addRelic(RELICS['relic_starting']);
+
         this.state = 'area_transition';
         this.ui.renderArea(AREA_CONFIG[0].areas[this.currentArea].name);
         this.ui.gameScreen?.classList.remove('hidden');
         this.ui.renderAll();
-        this.addLog("Game started with your chosen equipment.");
+        this.addLog("Game started with your chosen equipment and a relic.");
     }
 
     devMode() {
@@ -116,8 +122,10 @@ class Game {
         this.player.health = 13;
         this.player.maxHealth = 13;
         this.player.gold = 0;
-        this.player.baseAttack = 2;
-        this.player.baseDefense = 2;
+        this.player.baseAttack = 0;
+        this.player.baseDefense = 0;
+        
+        this.player.addRelic(RELICS['relic_starting']);
 
 
         this.player.addItem(this.createItem('wooden_sword'));
@@ -226,6 +234,13 @@ class Game {
 
     proceedToNextRound() {
         if (this.state === 'win' || this.state === 'game_over') return;
+        
+        // Add 1 XP for completing a node
+        // IF we came from combat (looting state), the total XP (kill + completion) was already added.
+        if (this.state !== 'looting') {
+            this.player.gainXp(1);
+            this.addLog("Gained 1 XP!");
+        }
 
         const nextRound = this.currentRound + 1;
 
@@ -360,9 +375,27 @@ class Game {
             numChoices = 4;
         }
 
+        // Check for Relic Room requirement
+        // 1 relic room per block of 10 nodes.
+        const currentBlock = Math.floor((this.currentRound - 1) / 10);
+        const roundsInBlock = (this.currentRound - 1) % 10; // 0 to 9
+        
+        // Reset relicRoomVisitedInBlock if we enter a new block
+        if (roundsInBlock === 0) {
+            this.relicRoomVisitedInBlock = false;
+        }
+
         const usedEncounters = new Set();
         while (this.currentChoices.length < numChoices && usedEncounters.size < this.EVENT_PROBABILITY.length) {
-            const encounter = this.getRandomEvent();
+            let encounter;
+            
+            // Force Relic Room if it's the last node of the block and hasn't been visited
+            if (roundsInBlock === 9 && !this.relicRoomVisitedInBlock && !usedEncounters.has('relic_room')) {
+                encounter = { type: 'relic_room' };
+                this.relicRoomVisitedInBlock = true;
+            } else {
+                encounter = this.getRandomEvent();
+            }
 
             const encounterKey = encounter.type === 'monster' ? encounter.monsterId : encounter.type;
             // const encounterKey = encounter.type;
@@ -395,7 +428,11 @@ class Game {
         // Calculate total weight from EVENTS_DATA
         const eventTypes = Object.keys(EVENTS_DATA);
         // Filter out types with 0 or undefined weight just in case
-        const validEventTypes = eventTypes.filter(type => EVENTS_DATA[type] && EVENTS_DATA[type].weight > 0);
+        // ALSO: Exclude relic_room from random pool if already visited in this block
+        const validEventTypes = eventTypes.filter(type => {
+            if (type === 'relic_room' && this.relicRoomVisitedInBlock) return false;
+            return EVENTS_DATA[type] && EVENTS_DATA[type].weight > 0;
+        });
         const totalWeight = validEventTypes.reduce((sum, type) => sum + EVENTS_DATA[type].weight, 0);
 
         if (totalWeight <= 0) {
@@ -481,6 +518,10 @@ class Game {
             chosenEncounter.discountPercent = this.getRandomMerchantDiscount();
         }
 
+        if (chosenEventType === 'relic_room') {
+            this.relicRoomVisitedInBlock = true;
+        }
+
         return chosenEncounter;
     }
 
@@ -550,9 +591,11 @@ class Game {
             // Monster details generation remains dynamic
             const monster = MONSTERS[encounter.monsterId];
             if (!monster) return "Error: Monster data not found.";
+            const xpReward = monster.difficulty === 'easy' ? 1 : (monster.difficulty === 'medium' ? 2 : 3);
             let details = `${monster.name}\\n` + // Use double backslash for newline in template literal passed to UI
                 `Health: ${monster.health} // Attack: ${monster.attack} // Defense: ${monster.defense} // Attack Speed: ${monster.speed}s // ` +
-                `Gold Drop: ${monster.goldDrop[0]}-${monster.goldDrop[1]}\\n\\n`;
+                `Gold Drop: ${monster.goldDrop[0]}-${monster.goldDrop[1]} // ` +
+                `+${xpReward} Additional XP\\n\\n`;
             if (monster.description) {
                 details += `${monster.description}\\n\\n`;
             }

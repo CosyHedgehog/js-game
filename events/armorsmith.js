@@ -5,16 +5,11 @@ class Armoury {
     }
 
     handle() {
-        const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
-        if (!hasHammer) {
-            this.game.addLog("You need a Blacksmith Hammer to use the armoury!");
-            this.game.proceedToNextRound();
-            return;
-        }
         this.game.state = 'armourer';
         this.game.addLog("You find an Armourer's tools. You can use them to reinforce a piece of armor.");
         this.showArmourerUI();
     }
+
 
     showArmourerUI() {
         this.ui.clearMainArea();
@@ -26,9 +21,10 @@ class Armoury {
         armourerArea.id = 'armourer-area';
         armourerArea.classList.remove('hidden');
 
-        const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
+        const hasHammer = true;
+        // this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
         let hammerWarning = hasHammer ? '' : '<p class="requirement-warning">Requires: Blacksmith Hammer</p>';
-
+        
         armourerArea.innerHTML = `
             <h3>🔨 Armourer Station</h3>
             ${hammerWarning}
@@ -62,7 +58,8 @@ class Armoury {
 
         this.setupArmourerEventListeners(armourerArea);
 
-        if (!hasHammer || !armourerArea.querySelector('.armourer-slot').dataset.itemData) {
+        // || !armourerArea.querySelector('.armourer-slot').dataset.itemData
+        if (!hasHammer) {
              const defenseButton = armourerArea.querySelector('#armourer-defense-button');
              const healthButton = armourerArea.querySelector('#armourer-health-button');
              if(defenseButton) defenseButton.disabled = true;
@@ -194,7 +191,8 @@ class Armoury {
 
                     const defenseButton = document.getElementById('armourer-defense-button');
                     const healthButton = document.getElementById('armourer-health-button');
-                    const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
+                    const hasHammer = true;
+                    // const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
 
                     if(defenseButton) defenseButton.disabled = isAlreadyReinforced || !hasHammer;
                     if(healthButton) healthButton.disabled = isAlreadyFortified || !hasHammer;
@@ -259,7 +257,8 @@ class Armoury {
     }
 
     handleArmourEnhancement(type) {
-        const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
+        const hasHammer = true;
+        // const hasHammer = this.game.player.inventory.some(item => item && item.id === 'blacksmith_hammer');
         if (!hasHammer) {
             this.game.addLog("You need a Blacksmith Hammer to enhance armor!");
             return;
