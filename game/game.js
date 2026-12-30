@@ -8,10 +8,8 @@ class Game {
         this.maxRounds = 30;
         this.state = 'start_screen';
         this.logMessages = [];
-        this.currentChoices = [];
+        this.map = null; // The AreaMap of the current area.
         this.currentCombat = null;
-        this.currentShopItems = [];
-        this.shopCanReroll = false;
         this.pendingLoot = null;
         let initialAreaId = null;
         const firstTier = AREA_CONFIG[0];
@@ -32,7 +30,6 @@ class Game {
 
         this.shop = new Shop(this, this.ui);
         this.alchemist = new Alchemist(this, this.ui);
-        this.blacksmith = new Blacksmith(this, this.ui);
         // this.trap = new Trap(this, this.ui); // Removed old Trap instance
         this.weaponMerchant = new WeaponMerchant(this, this.ui);
 
@@ -48,8 +45,6 @@ class Game {
         this.globalTickIntervalId = null;
         this.globalTickRate = 500; // Tick every 500ms
         this.lastGlobalTickTime = Date.now();
-
-        this.relicRoomVisitedInBlock = false;
 
         this.eventHandlers = {
             'MonsterHandler': Monster, 
@@ -69,20 +64,6 @@ class Game {
         };
         // --- End Handler Registry ---
     }
-
-    EVENT_PROBABILITY = [
-        { type: 'monster', weight: 40 },
-        { type: 'rest', weight: 10 }, 
-        { type: 'shop', weight: 10 }, 
-        { type: 'alchemist', weight: 5 }, 
-        { type: 'weapon_station', weight: 5 },
-        { type: 'armour_station', weight: 5 },
-        { type: 'fishing', weight: 10 }, 
-        { type: 'weapon_merchant', weight: 5 },
-        { type: 'treasure_room', weight: 5 }, 
-        { type: 'ancient_shrine', weight: 5}, 
-        { type: 'relic_room', weight: 0}
-    ];
 
     start() {
         
@@ -143,7 +124,7 @@ class Game {
 
         this.ui.gameScreen?.classList.remove('hidden');
 
-        this.generateEventChoices();
+        this.showMap();
 
         this.ui.renderAll();
         this.addLog("Game started with your chosen equipment.");
@@ -239,12 +220,19 @@ class Game {
         // IF we came from combat (looting state), the total XP (kill + completion) was already added.
         if (this.state !== 'looting') {
             this.player.gainXp(1);
-            this.addLog("Gained 1 XP!");
+        }
+        this.continueJourney();
+    }
+
+    /** Offers a reward for each new level, then goes on to the next round or area. */
+    continueJourney() {
+        if (this.player.levelUpsToSpend > 0) {
+            this.showLevelUp();
+            return;
         }
 
         const nextRound = this.currentRound + 1;
 
-        let encounterGenerated = false;
         let currentTier = null;
         for (const tier of AREA_CONFIG) {
             if (nextRound >= tier.startRound && nextRound <= tier.endRound) {
@@ -286,46 +274,67 @@ class Game {
             return;
         }
 
-        this.currentRound++; this.addLog(`--- Round ${this.currentRound} ---`);
-        this.ui.renderRound(this.currentRound, this.maxRounds);
-        this.state = 'choosing';
-        this.ui.clearMainArea();
-
-        let tierForThisRound = null;
-        for (const tier of AREA_CONFIG) {
-            if (this.currentRound >= tier.startRound && this.currentRound <= tier.endRound) {
-                tierForThisRound = tier;
-                break;
-            }
-        }
-
-        if (tierForThisRound) {
-            const currentAreaData = tierForThisRound.areas?.[this.currentArea];
-            if (this.currentRound === 30 && currentAreaData?.finalBoss) {
-                this.generateBossEncounter();
-                encounterGenerated = true;
-            } else if (this.currentRound === tierForThisRound.endRound && currentAreaData?.miniBoss) {
-                this.generateBossEncounter();
-                encounterGenerated = true;
-            }
-        }
-
-        if (!encounterGenerated) {
-            this.generateEventChoices();
-        }
-
-        this.ui.updatePlayerStats();
-        this.ui.renderEquipment();
-        this.ui.renderInventory();
+        this.beginRound();
     }
 
-    enterLootState(gold, items) {
+    showLevelUp() {
+        const { player } = this;
+        const level = player.level - player.levelUpsToSpend + 1;
+        const unlocksGear = Object.values(ITEMS).some(item => item.levelRequirement === level);
+        const modes = [new Sharpen(this, this.ui).mode, new Armoury(this, this.ui).mode];
+        const canUpgrade = modes.some(mode => mode.choices().some(choice => mode.options(choice).some(option => !option.blocked)));
+        const finish = (reward, index) => {
+            player.levelPicks[level] = index;
+            player.levelUpsToSpend--;
+            this.addLog(`Level ${level} reward: ${LevelRewards.describe(reward)}.`);
+            this.continueJourney();
+        };
+
+        this.state = 'level_up';
+        this.ui.renderPick({
+            title: `Level ${level}!`,
+            text: `Pick a reward.${unlocksGear ? ` You can also wear level ${level} gear now.` : ''}`,
+            options: LEVEL_REWARDS[level].map((reward, index) => ({
+                name: LEVEL_PATHS[index].name,
+                picture: LEVEL_PATHS[index].picture(),
+                description: LevelRewards.describe(reward),
+                blocked: reward.upgrades && !canUpgrade && 'You have nothing left to upgrade',
+                reward,
+                index
+            })),
+            footer: LevelRewards.table(level, player.levelPicks),
+            onPick: ({ reward, index }) => {
+                if (!reward.upgrades) {
+                    LevelRewards.give(reward, player);
+                    finish(reward, index);
+                    return;
+                }
+                this.ui.renderUpgrade({
+                    title: 'Free upgrade',
+                    modes,
+                    upgrades: reward.upgrades,
+                    onBack: () => this.showLevelUp(),
+                    onDone: () => finish(reward, index)
+                });
+            }
+        });
+    }
+
+    /** Moves on to the next round and shows the map to pick where to go. */
+    beginRound() {
+        this.currentRound++;
+        this.addLog(`--- Round ${this.currentRound} ---`);
+        this.ui.renderRound(this.currentRound, this.maxRounds);
+        this.showMap();
+    }
+
+    enterLootState(gold, items, title = 'Loot') {
         items.forEach(item => {
             if (item.selected === undefined) {
                 item.selected = true;
             }
         });
-        this.pendingLoot = { gold, items };
+        this.pendingLoot = { gold, items, title, goldFound: gold };
         this.state = 'looting';
         this.addLog("Examining loot...");
         new Loot(this, this.ui).handle(this.pendingLoot);
@@ -366,265 +375,28 @@ class Game {
         }
     }
 
-    generateEventChoices() {
-        this.currentChoices = [];
-
-        const roll = Math.random() * 100;
-        let numChoices = 3;
-        if (roll < 25) {
-            numChoices = 4;
+    /** Shows the map of the current area, with the hero standing where this round starts. */
+    showMap() {
+        const tier = AREA_CONFIG.find(({ startRound, endRound }) => this.currentRound >= startRound && this.currentRound <= endRound);
+        const stepsTaken = this.currentRound - tier.startRound;
+        if (this.map?.areaId !== this.currentArea) {
+            this.map = new AreaMap(this.currentArea, stepsTaken);
+            this.map.places.filter(place => EVENTS_DATA[place.type]?.needsDiscount)
+                .forEach(place => { place.discountPercent = this.getRandomMerchantDiscount(); });
         }
-
-        // Check for Relic Room requirement
-        // 1 relic room per block of 10 nodes.
-        const currentBlock = Math.floor((this.currentRound - 1) / 10);
-        const roundsInBlock = (this.currentRound - 1) % 10; // 0 to 9
-        
-        // Reset relicRoomVisitedInBlock if we enter a new block
-        if (roundsInBlock === 0) {
-            this.relicRoomVisitedInBlock = false;
-        }
-
-        const usedEncounters = new Set();
-        while (this.currentChoices.length < numChoices && usedEncounters.size < this.EVENT_PROBABILITY.length) {
-            let encounter;
-            
-            // Force Relic Room if it's the last node of the block and hasn't been visited
-            if (roundsInBlock === 9 && !this.relicRoomVisitedInBlock && !usedEncounters.has('relic_room')) {
-                encounter = { type: 'relic_room' };
-                this.relicRoomVisitedInBlock = true;
-            } else {
-                encounter = this.getRandomEvent();
-            }
-
-            const encounterKey = encounter.type === 'monster' ? encounter.monsterId : encounter.type;
-            // const encounterKey = encounter.type;
-
-            if (!usedEncounters.has(encounterKey)) {
-                usedEncounters.add(encounterKey);
-                this.currentChoices.push({
-                    text: this.getEncounterText(encounter),
-                    encounter: encounter
-                });
-            } else if (usedEncounters.size >= this.EVENT_PROBABILITY.length) {
-                console.warn("Ran out of unique event types to generate choices.");
-                break;
-            }
-        }
-
-        if (this.currentChoices.length === 0) {
-            console.warn("Failed to generate any event choices, defaulting to Rest.");
-            const defaultEncounter = { type: 'rest' };
-            this.currentChoices.push({
-                text: this.getEncounterText(defaultEncounter),
-                encounter: defaultEncounter
-            });
-        }
-
-        this.ui.renderChoices(this.currentChoices);
+        this.map.route.length = Math.min(this.map.route.length, stepsTaken); // Undoes a move whose event was never finished.
+        this.state = 'choosing';
+        this.ui.clearMainArea();
+        this.ui.renderMap(this.map);
     }
 
-    getRandomEvent() {
-        // Calculate total weight from EVENTS_DATA
-        const eventTypes = Object.keys(EVENTS_DATA);
-        // Filter out types with 0 or undefined weight just in case
-        // ALSO: Exclude relic_room from random pool if already visited in this block
-        const validEventTypes = eventTypes.filter(type => {
-            if (type === 'relic_room' && this.relicRoomVisitedInBlock) return false;
-            return EVENTS_DATA[type] && EVENTS_DATA[type].weight > 0;
-        });
-        const totalWeight = validEventTypes.reduce((sum, type) => sum + EVENTS_DATA[type].weight, 0);
-
-        if (totalWeight <= 0) {
-             console.error("Total event weight is zero or negative. Check EVENTS_DATA.");
-             return { type: 'rest' }; // Fallback
-        }
-
-        let randomRoll = Math.random() * totalWeight;
-        let chosenEventType = null;
-
-        for (const type of validEventTypes) {
-            if (randomRoll < EVENTS_DATA[type].weight) {
-                chosenEventType = type;
-                break;
-            }
-            randomRoll -= EVENTS_DATA[type].weight;
-        }
-
-        if (!chosenEventType) {
-            console.warn("No event type chosen based on weights, defaulting to rest.");
-            chosenEventType = 'rest'; // Fallback
-        }
-
-        let chosenEncounter = { type: chosenEventType };
-
-        // --- Handle specific event setup ---
-        if (chosenEventType === 'monster') {
-            // Monster selection logic remains the same (area, difficulty)
-            let monsterPoolIds = [];
-            let currentTier = null;
-            // Find current tier based on this.currentRound
-             for (const tier of AREA_CONFIG) {
-                 if (this.currentRound >= tier.startRound && this.currentRound <= tier.endRound) {
-                     currentTier = tier;
-                     break;
-                 }
-             }
-
-            if (currentTier && currentTier.areas && currentTier.areas[this.currentArea] && currentTier.areas[this.currentArea].monsters) {
-                monsterPoolIds = currentTier.areas[this.currentArea].monsters;
-            } else {
-                 console.warn(`Could not determine monster pool for round ${this.currentRound} and area ${this.currentArea}.`);
-                 monsterPoolIds = [];
-             }
-
-            if (monsterPoolIds.length > 0) {
-                 // Select monsterId based on difficulty weighting
-                 const easyMonsters = monsterPoolIds.filter(id => MONSTERS[id]?.difficulty === 'easy');
-                 const mediumMonsters = monsterPoolIds.filter(id => MONSTERS[id]?.difficulty === 'medium');
-                 const hardMonsters = monsterPoolIds.filter(id => MONSTERS[id]?.difficulty === 'hard');
-                 const difficultyRoll = Math.random() * 100;
-                 let selectedMonsterId = null;
-
-                 if (difficultyRoll < 60 && easyMonsters.length > 0) {
-                     selectedMonsterId = easyMonsters[this.getRandomInt(0, easyMonsters.length - 1)];
-                 } else if (difficultyRoll < 90 && mediumMonsters.length > 0) { // 60 + 30
-                     selectedMonsterId = mediumMonsters[this.getRandomInt(0, mediumMonsters.length - 1)];
-                 } else if (hardMonsters.length > 0) { // 90 + 10
-                      selectedMonsterId = hardMonsters[this.getRandomInt(0, hardMonsters.length - 1)];
-                 }
-
-                 // Fallbacks if preferred difficulty pool is empty
-                 if (!selectedMonsterId) {
-                    if (mediumMonsters.length > 0) {
-                         selectedMonsterId = mediumMonsters[this.getRandomInt(0, mediumMonsters.length - 1)];
-                    } else if (easyMonsters.length > 0) {
-                         selectedMonsterId = easyMonsters[this.getRandomInt(0, easyMonsters.length - 1)];
-                    } else if (hardMonsters.length > 0) { // Should have been caught above, but safe fallback
-                         selectedMonsterId = hardMonsters[this.getRandomInt(0, hardMonsters.length - 1)];
-                    } else {
-                         // Last resort: pick any monster if categorized lists failed
-                         console.warn(`Could not select monster by difficulty for round ${this.currentRound} in area ${this.currentArea}. Picking randomly from pool.`);
-                         selectedMonsterId = monsterPoolIds[this.getRandomInt(0, monsterPoolIds.length - 1)];
-                    }
-                 }
-                chosenEncounter.monsterId = selectedMonsterId;
-            } else {
-                console.error(`Monster pool empty for round ${this.currentRound}! Cannot select monster.`);
-                chosenEncounter = { type: 'rest' }; // Fallback to rest if no monsters
-            }
-        } else if (EVENTS_DATA[chosenEventType]?.needsDiscount) {
-            // Add discount if the event definition requires it
-            chosenEncounter.discountPercent = this.getRandomMerchantDiscount();
-        }
-
-        if (chosenEventType === 'relic_room') {
-            this.relicRoomVisitedInBlock = true;
-        }
-
-        return chosenEncounter;
-    }
-
-    getEncounterText(encounter) {
-        const eventType = encounter.type;
-
-        if (eventType === 'monster') {
-            // Handle monster name dynamically
-            return MONSTERS[encounter.monsterId]?.name || 'Unknown Monster';
-        }
-
-        // Get text from the data file using the event type as the key
-        const eventData = EVENTS_DATA[eventType];
-        return eventData?.choiceText || 'Unknown Encounter';
-    }
-
-    generateBossEncounter() {
-        let bossId = null;
-        let currentTier = null;
-
-        for (const tier of AREA_CONFIG) {
-            if (this.currentRound >= tier.startRound && this.currentRound <= tier.endRound) {
-                currentTier = tier;
-                break;
-            }
-        }
-
-        if (!currentTier) {
-            console.error(`Could not find tier config for boss round ${this.currentRound}.`);
-            this.generateEventChoices();
-            return;
-        }
-
-        const currentAreaData = currentTier.areas?.[this.currentArea];
-
-        if (this.currentRound === 30 && currentAreaData?.finalBoss) {
-            bossId = currentAreaData.finalBoss;
-        } else if (currentTier.endRound === this.currentRound && currentAreaData?.miniBoss) {
-            bossId = currentAreaData.miniBoss;
-        }
-
-
-        if (bossId && MONSTERS[bossId]) {
-            const bossData = MONSTERS[bossId];
-            this.ui.renderBossEncounter(bossData, bossId);
-        } else {
-            console.error(`Could not determine or find boss data for round ${this.currentRound} in area ${this.currentArea}.`);
-            this.generateEventChoices();
-        }
-    }
-
-    selectChoice(index) {
-        if (this.state !== 'choosing' || index < 0 || index >= this.currentChoices.length) {
-            return;
-        }
-    }
-
-    confirmChoice(index) {
-        const selectedChoice = this.currentChoices[index];
-        this.startEncounter(selectedChoice.encounter);
-    }
-
-    getEncounterDetails(encounter) {
-        const eventType = encounter.type;
-
-        if (eventType === 'monster') {
-            // Monster details generation remains dynamic
-            const monster = MONSTERS[encounter.monsterId];
-            if (!monster) return "Error: Monster data not found.";
-            const xpReward = monster.difficulty === 'easy' ? 1 : (monster.difficulty === 'medium' ? 2 : 3);
-            let details = `${monster.name}\\n` + // Use double backslash for newline in template literal passed to UI
-                `Health: ${monster.health} // Attack: ${monster.attack} // Defense: ${monster.defense} // Attack Speed: ${monster.speed}s // ` +
-                `Gold Drop: ${monster.goldDrop[0]}-${monster.goldDrop[1]} // ` +
-                `+${xpReward} Additional XP\\n\\n`;
-            if (monster.description) {
-                details += `${monster.description}\\n\\n`;
-            }
-            details += `This will start a combat encounter. Are you ready to fight?`;
-            return details;
-        }
-
-        const eventData = EVENTS_DATA[eventType];
-        if (!eventData || !eventData.detailsTemplate) {
-            return "Details not available for this encounter.";
-        }
-
-        // Simple templating for dynamic values
-        let details = eventData.detailsTemplate;
-        // Replace placeholders (use double backslash for literal \n if needed by UI)
-        details = details.replace(/\{\{playerGold\}\}/g, this.player.gold);
-        // Handle optional discount text
-        if (eventType === 'weapon_merchant' && encounter.discountPercent) {
-             const discountHtml = `<span style="color: #4CAF50; font-weight:bold;">Offering ${encounter.discountPercent}% OFF today!</span>\\n\\n`;
-             details = details.replace(/\{\{discountText\}\}/g, discountHtml);
-        } else {
-            details = details.replace(/\{\{discountText\}\}/g, ''); // Remove placeholder if no discount
-        }
-         // Add more replacements here if other templates need dynamic data (e.g., {{currentRound}})
-
-        // Ensure newlines from the template are preserved for HTML display if needed
-        details = details.replace(/\\n/g, '<br>'); // Example conversion for HTML display
-
-        return details;
+    /** The hero has walked to a place on the map. */
+    arriveAt(place) {
+        if (this.state !== 'choosing' || !this.map.moveTo(place)) return;
+        this.ui.roundAreaElement?.classList.remove('round-miniboss', 'round-finalboss');
+        this.ui.panels.close();
+        this.ui.clearMainArea();
+        this.startEncounter({ type: place === this.map.boss ? 'monster' : place.type, monsterId: place.monsterId, discountPercent: place.discountPercent });
     }
 
     startEncounter(encounter) {
@@ -710,8 +482,6 @@ class Game {
                     this.currentCombat.enemy.timedStunInterval,
                     this.currentCombat.enemy.regenerationTimer,
                     this.currentCombat.enemy.regenerationInterval,
-                    this.currentCombat.enemy.slimeAttackTimer,
-                    this.currentCombat.enemy.slimeInterval,
                     this.currentCombat.enemy.formSwitchTimer,
                     this.currentCombat.enemy.formSwitchInterval,
                     this.currentCombat.enemy.currentForm
@@ -723,6 +493,7 @@ class Game {
             this.ui.updatePlayerStats();
         } else {
             this.addLog(`Equip failed: ${result.message}`);
+            this.ui.panels.toast(result.message);
         }
     }
 
@@ -787,6 +558,15 @@ class Game {
         }
     }
 
+    /** Takes a tool out of the bag after its one use. */
+    breakTool(id) {
+        const index = this.player.inventory.findIndex(item => item?.id === id);
+        const tool = this.player.removeItem(index);
+        if (!tool) return;
+        this.addLog(`Your ${tool.name} broke.`);
+        this.ui.renderInventory();
+    }
+
     handleDestroyItem(inventoryIndex) {
         const item = this.player.inventory[inventoryIndex]; if (!item) return;
 
@@ -820,7 +600,6 @@ class Game {
         this.ui.renderInventory();
         this.ui.renderEquipment();
         this.ui.updatePlayerStats();
-        new Shop(this, this.ui).updateShopAffordability();
     }
 
     handleInventorySwap(sourceIndexStr, targetIndexStr) {
@@ -834,23 +613,6 @@ class Game {
             console.warn(`Invalid inventory swap attempt: ${sourceIndexStr} -> ${targetIndexStr}`);
             return;
         }
-
-        // --- Handle Slime Status Swap --- 
-        const sourceSlimeDuration = this.player.slimedItems[sourceIndex];
-        const targetSlimeDuration = this.player.slimedItems[targetIndex];
-
-        // Clear existing slime status for both slots temporarily
-        if (sourceSlimeDuration !== undefined) delete this.player.slimedItems[sourceIndex];
-        if (targetSlimeDuration !== undefined) delete this.player.slimedItems[targetIndex];
-
-        // Re-apply slime status to the new slots
-        if (sourceSlimeDuration !== undefined) {
-            this.player.slimedItems[targetIndex] = sourceSlimeDuration;
-        }
-        if (targetSlimeDuration !== undefined) {
-            this.player.slimedItems[sourceIndex] = targetSlimeDuration;
-        }
-        // --- End Slime Status Swap --- 
 
         // Swap items in inventory array
         const temp = this.player.inventory[sourceIndex];
@@ -946,13 +708,6 @@ class Game {
     continueLoot() {
         this.pendingLoot = null;
 
-        // Clear locked height when leaving loot screen
-        const lootArea = this.ui.lootArea;
-        if (lootArea && lootArea.dataset.lockedHeight) {
-            delete lootArea.dataset.lockedHeight;
-            lootArea.style.height = ''; // Remove inline style
-        }
-
         const defeatedName = this.lastDefeatedEnemyName;
         this.lastDefeatedEnemyName = null;
 
@@ -963,19 +718,6 @@ class Game {
         } else {
             this.proceedToNextRound();
         }
-    }
-
-    generateMiniBossEvent() {
-        const miniBossIndex = this.getRandomInt(0, MINI_BOSSES.length - 1);
-        const miniBossId = MINI_BOSSES[miniBossIndex];
-
-        this.currentChoices = [{
-            text: `Fight ${MONSTERS[miniBossId].name} (Mini-Boss)`,
-            encounter: { type: 'mini-boss', monsterId: miniBossId }
-        }];
-
-        this.addLog(`A powerful enemy approaches...`);
-        this.ui.renderChoices(this.currentChoices);
     }
 
     getRandomInt(min, max) {
@@ -1006,47 +748,14 @@ class Game {
             return;
         }
 
-        this.currentRound++;
-
         if (this.pendingNewAreaId) {
             this.currentArea = this.pendingNewAreaId;
         }
-
-        this.addLog(`--- Round ${this.currentRound} ---`);
-        this.addLog(`You venture into ${this.pendingAreaTransitionName}!`);
-        this.ui.renderRound(this.currentRound, this.maxRounds);
+        const areas = Object.assign({}, ...AREA_CONFIG.map(tier => tier.areas));
+        this.addLog(`You venture into ${areas[this.currentArea].name}!`);
         this.pendingAreaTransitionName = null;
         this.pendingNewAreaId = null;
-        this.state = 'choosing';
-        this.ui.clearMainArea();
-        let encounterGenerated = false;
-        let currentTier = null;
-
-        for (const tier of AREA_CONFIG) {
-            if (this.currentRound >= tier.startRound && this.currentRound <= tier.endRound) {
-                currentTier = tier;
-                break;
-            }
-        }
-
-        if (currentTier) {
-            const currentAreaData = currentTier.areas?.[this.currentArea];
-            if (this.currentRound === 30 && currentAreaData?.finalBoss) {
-                this.generateBossEncounter();
-                encounterGenerated = true;
-            } else if (this.currentRound === currentTier.endRound && currentAreaData?.miniBoss) {
-                this.generateBossEncounter();
-                encounterGenerated = true;
-            }
-        }
-
-
-        if (!encounterGenerated) {
-            this.generateEventChoices();
-        }
-
-        this.ui.updatePlayerStats();
-        this.ui.renderEquipment();
+        this.beginRound();
     }
 
     getRandomMerchantDiscount() {

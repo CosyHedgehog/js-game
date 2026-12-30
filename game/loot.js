@@ -1,153 +1,43 @@
+/** The list of things found after a fight, in a chest or while fishing. */
 class Loot {
     constructor(game, ui) {
         this.game = game;
         this.ui = ui;
     }
 
+    /** Taken things stay in the list, so nothing moves under the player's finger. */
     handle(loot) {
         this.ui.clearMainArea();
-        const lootArea = this.ui.lootArea; // Reference the loot area element
-
-        // Check for existing locked height for this loot interaction
-        const lockedHeight = lootArea.dataset.lockedHeight;
-        if (lockedHeight) {
-            lootArea.style.height = lockedHeight;
-        } else {
-            // Reset height to auto initially if no lock is set
-            lootArea.style.height = 'auto';
+        const { lootArea } = this.ui;
+        const { player } = this.game;
+        const isFull = player.findFreeInventorySlot() === -1;
+        const rows = [];
+        if (loot.goldFound > 0) {
+            const isTaken = loot.gold <= 0;
+            rows.push(ItemRow.html(this.ui, { type: 'gold', name: `${loot.goldFound} gold` }, {
+                isDone: isTaken, button: { key: 'gold', label: isTaken ? 'Taken' : 'Take', disabled: isTaken }
+            }));
         }
-
-        const allDisplayableLoot = [];
-        let unlootedGoldAmount = 0;
-        if (loot.gold > 0) {
-            unlootedGoldAmount = loot.gold;
-            allDisplayableLoot.push({
-                id: 'gold',
-                name: `${loot.gold} Gold`,
-                description: "Precious golden coins.",
-                type: "gold",
-                amount: loot.gold,
-                looted: false
-            });
-        }
-
-        const unlootedItems = loot.items ? loot.items.filter(item => !item.looted) : [];
-        allDisplayableLoot.push(...unlootedItems);
-
-        // --- Determine if height should be locked --- (Do this BEFORE rendering innerHTML)
-        let shouldLockHeight = false;
-        if (!lockedHeight) { // Only check if height isn't already locked
-            const initialItemCount = (loot.gold > 0 ? 1 : 0) + (loot.items ? loot.items.length : 0);
-            if (initialItemCount >= 1) {
-                shouldLockHeight = true;
-            }
-        }
-        // --- End height lock determination ---
-
-        const freeSlots = this.game.player.inventory.filter(slot => slot === null).length;
-        const canTakeAnyItem = freeSlots > 0;
-        const hasLootableItems = unlootedItems.length > 0;
-        const hasLootableGold = unlootedGoldAmount > 0;
-        const canTakeAll = (hasLootableGold || (hasLootableItems && canTakeAnyItem));
+        loot.items.forEach((item, index) => rows.push(ItemRow.html(this.ui, item, {
+            isDone: item.looted, button: { key: index, label: item.looted ? 'Taken' : 'Take', disabled: item.looted || isFull }
+        })));
+        const itemsLeft = loot.items.some(item => !item.looted);
 
         lootArea.innerHTML = `
-            <h3>Loot Found! (${allDisplayableLoot.length})</h3>
-            <div class="loot-display-area"> 
-                <div id="loot-items" class="loot-items-container">
-                    <!-- Items will be added here -->
-                </div>
-                <div id="loot-item-description" class="item-description">
-                    Hover over an item to see its description.
-                </div>
-            </div>
+            <h3>${loot.title}</h3>
+            ${isFull && itemsLeft ? '<p class="ui-description">Your bag is full. Use or destroy something to make room.</p>' : ''}
+            <div class="item-rows">${rows.join('') || '<p class="upgrade-note">Nothing here this time.</p>'}</div>
             <div class="loot-buttons">
-                ${allDisplayableLoot.length > 0 ?
-            `<button id="loot-take-all-button" ${!canTakeAll ? 'disabled' : ''}>Take All</button>` : ''
-        }
+                ${rows.length ? `<button id="loot-take-all-button" ${loot.gold > 0 || (itemsLeft && !isFull) ? '' : 'disabled'}>Take all</button>` : ''}
                 <button id="loot-continue-button">Continue</button>
-            </div>
-        `;
+            </div>`;
 
-        const lootItemsContainer = lootArea.querySelector('#loot-items');
-        const descriptionBox = lootArea.querySelector('#loot-item-description');
-
-        if (lootItemsContainer && descriptionBox) {
-            if (allDisplayableLoot.length === 0) {
-                lootItemsContainer.innerHTML = '<p class="loot-empty-message">Nothing left to take.</p>';
-                descriptionBox.textContent = '';
-            } else {
-                 descriptionBox.textContent = 'Hover over an item to see details.';
-            }
-
-            allDisplayableLoot.forEach((item, displayIndex) => {
-                const itemDiv = document.createElement('div');
-                itemDiv.classList.add('loot-item');
-                const originalItemIndex = item.type === 'gold' ? -1 : (loot.items ? loot.items.findIndex(lootItem => lootItem === item) : -1);
-                itemDiv.dataset.originalIndex = originalItemIndex;
-                itemDiv.dataset.type = item.type || 'item';
-                itemDiv.dataset.displayIndex = displayIndex;
-
-                let takeButtonDisabled = false;
-                if (item.type !== 'gold' && !canTakeAnyItem) {
-                    takeButtonDisabled = true;
-                }
-
-                itemDiv.innerHTML = `
-                        <div class="loot-item-info">
-                            <span class="loot-item-name">${item.name}</span>
-                        </div>
-                        <button class="loot-item-button" ${takeButtonDisabled ? 'disabled' : ''}>Take</button>
-                    `;
-
-                const nameSpan = itemDiv.querySelector('.loot-item-name');
-                nameSpan.addEventListener('mouseenter', (e) => this.ui.showTooltip(this.ui.formatItemDescription(item), this.ui.itemTooltip, e));
-                nameSpan.addEventListener('mouseleave', () => this.ui.hideTooltip(this.ui.itemTooltip));
-
-                const takeButton = itemDiv.querySelector('.loot-item-button');
-                if (takeButton && !takeButtonDisabled) {
-                     takeButton.onclick = (e) => {
-                        e.stopPropagation();
-                        if (item.type === 'gold') {
-                            this.game.handleIndividualLoot('gold');
-                        } else {
-                             this.game.handleIndividualLoot('item', originalItemIndex);
-                        }
-                    };
-                }
-
-                itemDiv.addEventListener('mouseenter', () => {
-                    descriptionBox.innerHTML = this.ui.formatItemDescription(item);
-                });
-
-                itemDiv.addEventListener('mouseleave', () => {
-                    descriptionBox.textContent = 'Hover over an item to see details.';
-                });
-
-                lootItemsContainer.appendChild(itemDiv);
-            });
-
-            // --- Apply locked height if needed --- (AFTER rendering content)
-            if (shouldLockHeight && !lockedHeight) {
-                // Ensure layout is calculated before measuring
-                requestAnimationFrame(() => {
-                    const measuredHeight = lootArea.offsetHeight;
-                    if (measuredHeight > 0) { // Ensure measurement is valid
-                         lootArea.dataset.lockedHeight = measuredHeight + 'px';
-                         lootArea.style.height = measuredHeight + 'px';
-                    }
-                 });
-             }
-        }
-
-        const takeAllButton = lootArea.querySelector('#loot-take-all-button');
-        if (takeAllButton && !takeAllButton.disabled) {
-            takeAllButton.onclick = () => this.game.collectLoot();
-        }
-        const continueButton = lootArea.querySelector('#loot-continue-button');
-        if (continueButton) {
-            continueButton.onclick = () => this.game.continueLoot();
-        }
-
+        lootArea.querySelectorAll('[data-row]').forEach(button => {
+            const { row } = button.dataset;
+            button.onclick = () => row === 'gold' ? this.game.handleIndividualLoot('gold') : this.game.handleIndividualLoot('item', Number(row));
+        });
+        lootArea.querySelector('#loot-take-all-button')?.addEventListener('click', () => this.game.collectLoot());
+        lootArea.querySelector('#loot-continue-button').onclick = () => this.game.continueLoot();
         lootArea.classList.remove('hidden');
     }
 }

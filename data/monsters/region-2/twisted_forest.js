@@ -37,6 +37,7 @@ const TWISTED_FOREST_MONSTER_DATA = {
         goldDrop: [5, 15],
         isMiniBoss: true,
         description: "A massive tree-like creature, its form shifting between thorny defense and resilient regeneration.",
+        mechanics: "Changes form every 15 seconds. Thorny: you take 1 damage each time you attack. Healing: he heals 1 health every 3 seconds.",
         hasFormSwitching: true,
         formSwitchInterval: 15,
         initialForm: 'thorns',

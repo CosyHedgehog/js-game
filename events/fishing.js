@@ -4,6 +4,7 @@ class Fishing {
     FISH_CHANCE_SMALL = 0.40; // 40%
     FISH_CHANCE_MEDIUM = 0.40; // 40%
     FISH_CHANCE_LARGE = 0.20; // 20%
+    BARE_HANDS_RANGE = [2, 3]; // Fish caught without a rod: small or medium, and never a ring
     // Note: Ensure these add up to 1.00 (or close enough due to floating point)
     // --- End Configuration ---
 
@@ -77,7 +78,7 @@ class Fishing {
 
         const mainContainerHTML = `
             <div class="fishing-main-container">
-                <div class="fishing-icon">🎣</div> 
+                <div class="fishing-icon">${Icons.event('fishing')}</div> 
                 <h3>Choose Fishing Spot</h3>
                 <p class="fishing-rating-explanation">Ratings: Fish Quantity / Treasure Chance (Low/Med/High). Rod required for Med/High.</p>
                 <div class="fishing-choices">
@@ -176,38 +177,33 @@ class Fishing {
     }
 
     showFishingAnimation(areaKey) {
+        const { player } = this.game;
+        const hasRod = player.inventory.some(item => item?.id === 'fishing_rod');
+        const hero = HeroArt.draw({ ...HeroArt.gearOf(player), weapon: null, shield: null });
+        const wave = (y, colour) => `<path class="fishing-wave" d="M-40 ${y}q15-9 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V60H-40Z" fill="${colour}"/>`;
         this.ui.clearMainArea();
-        this.ui.fishingArea.innerHTML = '';
-        const animationContainer = document.createElement('div');
-        animationContainer.id = 'fishing-animation';
-        animationContainer.innerHTML = `
-            <div class="fishing-animation-container">
-                <div class="fishing-rod-anim">🎣</div>
-                <div class="fishing-line-anim"></div>
-                <div class="fishing-water-anim">
-                    <div class="wave-anim"></div>
-                    <div class="wave-anim"></div>
-                    <div class="wave-anim"></div>
-                </div>
-                <p class="fishing-status-text">Casting line...</p>
-            </div>
-        `;
-        this.ui.fishingArea.appendChild(animationContainer);
-        this.ui.fishingArea.classList.remove('hidden');
-
-        const statusText = animationContainer.querySelector('.fishing-status-text');
-
-        // setTimeout(() => {
-        //     if (statusText) statusText.textContent = "Waiting for a bite...";
-        // }, 1000);
-
-        // setTimeout(() => {
-        //      if (statusText) statusText.textContent = "Something's biting!";
-        // }, 2000);
-
-        setTimeout(() => {
-            this.startFishing(areaKey);
-        }, 1000);
+        const area = document.createElement('div');
+        area.id = 'fishing-scene';
+        area.innerHTML = `
+            <h3>Fishing</h3>
+            <svg viewBox="-80 -200 340 250" aria-hidden="true">
+                ${wave(4, '#2f6f9e')}
+                <path class="o" d="M-90 0H34Q48 6 44 60H-90Z" fill="#4f8f6b"/>
+                ${hasRod ? `<g class="fishing-rod">
+                    <path d="M26-66L128-168" stroke="#140f1c" stroke-width="9" stroke-linecap="round"/>
+                    <path d="M26-66L128-168" stroke="#b97d47" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M128-168Q168-120 172 2" fill="none" stroke="#dfe9f5" stroke-width="2"/>
+                </g>` : ''}
+                ${hero}
+                <g class="fishing-float">
+                    <ellipse cx="172" cy="12" rx="26" ry="6" fill="none" stroke="#7cc7d9" stroke-width="2.5"/>
+                    ${hasRod ? '<circle class="o" cx="172" cy="5" r="8" fill="#d8434b"/>' : '<path class="o" d="M150 4Q168-14 186 0L198-9 196 11 186 5Q168 15 150 4Z" fill="#4c9ed0"/>'}
+                </g>
+                ${wave(20, '#4c9ed0')}
+            </svg>
+            <p class="ui-description">${hasRod ? 'You cast your line…' : 'You have no rod, so you use your hands…'}</p>`;
+        this.ui.mainContent.appendChild(area);
+        setTimeout(() => { if (area.isConnected) this.startFishing(areaKey); }, 1600);
     }
 
     // Helper function to get a random ring based on the area
@@ -222,10 +218,9 @@ class Fishing {
                 weights = pool.map(() => 1);
                 break;
             case 'moderate':
-                pool = [...COMMON_RINGS, ...UNCOMMON_RINGS];
-                break;
             case 'dangerous':
                 pool = [...COMMON_RINGS, ...UNCOMMON_RINGS];
+                weights = pool.map(() => 1);
                 break;
             default:
                 console.warn("Unknown fishing area key for ring selection:", areaKey);
@@ -275,16 +270,12 @@ class Fishing {
         }
         */
 
-        // NEW PERMISSIVE CHECK: If no rod, we still proceed (since we're skipping selection)
-        if (area.requiresRod) {
-            const hasFishingRod = this.game.player.inventory.some(item => item && item.id === 'fishing_rod');
-            if (!hasFishingRod) {
-                this.game.addLog("Without a fishing rod, you search the stream with your bare hands...");
-            }
-        }
-
-        this.game.addLog(`You ${areaKey === 'shoreline' ? 'start searching' : 'cast your line'} in the ${area.name}...`);
-        let fishCaughtCount = this.game.getRandomInt(area.fishRange[0], area.fishRange[1]);
+        // Without a rod you can still fish, but catch less.
+        const isBareHanded = area.requiresRod && !this.game.player.hasItem('fishing_rod');
+        this.game.addLog(isBareHanded
+            ? 'Without a fishing rod, you search the stream with your bare hands...'
+            : `You ${areaKey === 'shoreline' ? 'start searching' : 'cast your line'} in the ${area.name}...`);
+        let fishCaughtCount = this.game.getRandomInt(...(isBareHanded ? this.BARE_HANDS_RANGE : area.fishRange));
         
         // Relic: +3 fish when fishing
         if (this.game.player.hasRelic('relic_fishing_bonus')) {
@@ -295,7 +286,7 @@ class Fishing {
         const caughtItems = [];
 
         // Check for bonus ring drop first (once per attempt)
-        if (area.ringChance && Math.random() < area.ringChance) {
+        if (!isBareHanded && area.ringChance && Math.random() < area.ringChance) {
             const ringId = this.getRandomRingForArea(areaKey);
             if (ringId) {
                 const ringItem = this.game.createItem(ringId);
@@ -309,7 +300,7 @@ class Fishing {
         }
 
         for (let i = 0; i < fishCaughtCount; i++) {
-            const roll = Math.random();
+            const roll = Math.random() * (isBareHanded ? this.FISH_CHANCE_SMALL + this.FISH_CHANCE_MEDIUM : 1);
             let itemId = null;
 
             if (roll < this.FISH_CHANCE_SMALL) {
@@ -331,7 +322,7 @@ class Fishing {
         }
 
              if (caughtItems.length > 0) {
-                this.game.enterLootState(0, caughtItems);
+                this.game.enterLootState(0, caughtItems, 'Nice catch!');
              } else {
                  this.game.addLog("You didn't find anything useful this time.");
                  this.game.proceedToNextRound(); // Proceed if nothing caught

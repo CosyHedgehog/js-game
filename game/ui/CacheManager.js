@@ -13,16 +13,14 @@ class CacheManager {
         this.ui.endMessage = document.getElementById('end-message');
         this.ui.choicesArea = document.getElementById('choices-area');
         this.ui.combatArea = document.getElementById('combat-area');
-        this.ui.shopArea = document.getElementById('shop-area');
-        this.ui.restArea = document.getElementById('rest-area');
         this.ui.inventoryArea = document.getElementById('inventory-area');
         this.ui.equipmentArea = document.getElementById('equipment-area');
         this.ui.playerStatsArea = document.getElementById('player-stats-area');
         this.ui.inventoryGrid = document.getElementById('inventory-grid');
         this.ui.itemTooltip = document.getElementById('item-tooltip');
         this.ui.treasureArea = document.getElementById('treasure-area');
-        this.ui.forgeArea = document.getElementById('forge-area');
         this.ui.mainContent = document.getElementById('main-content');
+        CacheManager.keptScreens ??= new Set(this.ui.mainContent.children); // The ones written in index.html.
         this.ui.equipmentTextDisplay = {};
         this.ui.equipTooltip = document.getElementById('equip-tooltip');
         this.ui.statTooltip = document.getElementById('stat-tooltip');
@@ -35,8 +33,7 @@ class CacheManager {
         this.ui.statGold = document.getElementById('stat-gold-2');
         this.ui.statRound = document.getElementById('stat-round');
         this.ui.statLevel = document.getElementById('stat-level');
-        this.ui.statXp = document.getElementById('stat-xp');
-        this.ui.statXpMax = document.getElementById('stat-xp-max');
+        this.ui.statXpText = document.getElementById('stat-xp-text');
         this.ui.xpBarFill = document.getElementById('xp-bar-fill');
         this.ui.combatPlayerHp = document.getElementById('combat-player-hp');
         this.ui.combatEnemyHp = document.getElementById('combat-enemy-hp');
@@ -48,7 +45,6 @@ class CacheManager {
         this.ui.combatEnemyStunTimerContainer = document.querySelector('.enemy-side .stun-timer');
         this.ui.combatEnemyStunTimerText = document.getElementById('combat-enemy-stun-timer');
         this.ui.combatEnemyStunTimerBar = document.querySelector('.enemy-stun-timer');
-        this.ui.combatEnemySlimeTimerContainer = document.querySelector('.enemy-side .slime-timer');
         this.ui.shopItemsContainer = document.getElementById('shop-items');
         this.ui.shopRerollButton = document.getElementById('shop-reroll-button');
         this.ui.outputLogArea = document.getElementById('output-log-area');
@@ -73,8 +69,6 @@ class CacheManager {
         this.ui.areaDescriptionElement = document.getElementById('area-description');
         this.ui.statDps = document.getElementById('stat-dps-2');
         this.ui.tooltipCache = { attack: new Map(), defense: new Map(), dps: new Map() };
-        this.ui.weaponMerchantArea = document.getElementById('weapon-merchant-area');
-        this.ui.shrineArea = document.getElementById('shrine-area');
         this.ui.treasureRoomArea = document.getElementById('treasure-room-area');
 
         this.cacheDynamicElements();
@@ -137,9 +131,7 @@ class CacheManager {
         if (!this.ui.combatEnemyDef) this.ui.combatEnemyDef = document.getElementById('combat-enemy-def');
         if (!this.ui.combatPlayerTimerContainer) this.ui.combatPlayerTimerContainer = document.querySelector('.player-side .attack-timer:not(.breath-timer)');
         if (!this.ui.combatEnemyTimerContainer) this.ui.combatEnemyTimerContainer = document.querySelector('.enemy-side .attack-timer:not(.breath-timer)');
-        if (!this.ui.shrineArea) this.ui.shrineArea = document.getElementById('shrine-area');
 
-        if (!this.ui.combatEnemySlimeTimerContainer) this.ui.combatEnemySlimeTimerContainer = document.querySelector('.enemy-side .slime-timer');
         if (!this.ui.combatEnemyFormSwitchTimerContainer) this.ui.combatEnemyFormSwitchTimerContainer = document.querySelector('.enemy-side .form-switch-timer');
         if (!this.ui.combatEnemyFormSwitchTimerText) this.ui.combatEnemyFormSwitchTimerText = document.getElementById('combat-enemy-form-switch-timer');
         if (!this.ui.combatEnemyFormSwitchTimerBar) this.ui.combatEnemyFormSwitchTimerBar = document.querySelector('.enemy-form-switch-timer');
@@ -150,23 +142,12 @@ class CacheManager {
         this.ui.choicesArea.classList.add('hidden');
         this.ui.combatArea?.classList.add('hidden');
         this.ui.combatArea?.classList.remove('combat-ending');
-        this.ui.shopArea?.classList.add('hidden');
-        this.ui.restArea?.classList.add('hidden');
         this.ui.lootArea?.classList.add('hidden');
         this.ui.fishingArea?.classList.add('hidden');
-        this.ui.outputLogArea?.classList.add('hidden');
         this.ui.treasureArea?.classList.add('hidden');
-        this.ui.forgeArea?.classList.add('hidden');
-        this.ui.weaponMerchantArea?.classList.add('hidden');
-        this.ui.shrineArea?.classList.add('hidden');
         document.getElementById('trap-area')?.classList.add('hidden');
-        document.getElementById('blacksmith-area')?.remove();
-        document.getElementById('sharpen-area')?.remove();
-        document.getElementById('armourer-area')?.remove();
-        document.getElementById('alchemist-area')?.remove();
-        document.getElementById('starting-pack-area')?.remove();
-        document.getElementById('relic-room-event')?.remove();
-        document.getElementById('area-transition-screen')?.remove();
+        // Every other screen is built afresh when it is needed, so whatever is left over goes.
+        [...this.ui.mainContent.children].forEach(screen => { if (!CacheManager.keptScreens.has(screen)) screen.remove(); });
         this.ui.treasureRoomArea?.classList.add('hidden');
         this.cacheDynamicElements();
     }

@@ -19,6 +19,10 @@ class TooltipManager {
         if (!tooltipElement) {
             return;
         }
+        // Tapped items open a card instead, so a tooltip would only cover it.
+        if (tooltipElement === this.ui.itemTooltip && PanelsUI.usesTapControls()) {
+            return;
+        }
         tooltipElement.innerHTML = text;
         tooltipElement.classList.remove('hidden');
 
@@ -75,8 +79,7 @@ class TooltipManager {
             playerTimer: { el: this.ui.combatPlayerTimerContainer, text: "Attack every X seconds." },
             enemyTimer: { el: this.ui.combatEnemyTimerContainer, text: "Attack every X seconds." },
             enemyBreathTimer: { el: this.ui.combatEnemyBreathTimerContainer, text: "Firebreath every X seconds." },
-            stunTimer: { el: this.ui.combatEnemyStunTimerContainer, text: "Slams ground every X seconds." },
-            slimeTimer: { el: this.ui.combatEnemySlimeTimerContainer, text: "Slimes items every Xs" },
+            stunTimer: { el: this.ui.combatEnemyStunTimerContainer, text: "Throws a boulder every X seconds." },
             formSwitchTimer: { el: this.ui.combatEnemyFormSwitchTimerContainer, text: "Changing form every Xs" }
         };
 
@@ -185,9 +188,6 @@ class TooltipManager {
                         tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.breathAttackInterval?.toFixed(1) || '?');
                     } else if (key === 'stunTimer') {
                         tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.timedStunInterval?.toFixed(1) || '?');
-                    } else if (key === 'slimeTimer') {
-                        console.log(this.ui.game?.currentCombat?.enemy?.slimeInterval);
-                        tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.slimeInterval?.toFixed(1) || '?');
                     } else if (key === 'formSwitchTimer') {
                         tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.formSwitchInterval?.toFixed(1) || '?');
                     }

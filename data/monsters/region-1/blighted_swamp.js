@@ -30,21 +30,19 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
     'globulus': {
         name: 'Globulus',
         icon: '🦠',
-        health: 25,
+        health: 20,
         attack: 4,
-        defense: 4,
+        defense: 3,
         speed: 2.2,
         goldDrop: [5, 15],
         isMiniBoss: true,
-        hasSlimeAttack: true,
-        slimeInterval: 8.0,
-        slimeDuration: 5.0,
-        slimeMin: 3,
-        slimeMax: 6,
+        slimeCoat: 5, // Damage the coat soaks up before it breaks
+        coatRegrowSeconds: 12, // Counted from when it breaks, so any hero can get through in the end
         description: "A large, quivering mass of corrosive ooze.",
-        mechanics: "Periodically slimes items in your inventory, preventing its use for a short time.",
+        mechanics: "A slime coat soaks up 5 damage before he can be hurt. It grows back 12 seconds after you break it.",
         mechanicTooltips: {
-            default: "Slimes items preventing use temporarily."
+            coated: "The slime coat soaks up damage. Break it to hurt him.",
+            bare: "COAT BROKEN! Hurt him before it grows back."
         },
         lootTable: [
             { itemTier: 'commonFood', chance: 0.50 },
@@ -53,7 +51,7 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
             { itemTier: 'commonItem', chance: 0.30 },
             { itemTier: 'rareItem', chance: 0.10 },
             { itemId: 'defense_potion', chance: 0.25 },
-            { itemId: 'ring_of_resilience', chance: 0.05 }
+            { itemId: 'ring_of_fortitude', chance: 0.05 }
         ]
     }
 }; 

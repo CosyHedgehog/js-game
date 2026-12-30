@@ -1,0 +1,31 @@
+/* The original stylesheets, loaded in a low-priority layer.
+   Anything in theme.css wins over these without needing stronger selectors. */
+@import url("animations.css") layer(legacy);
+@import url("base.css") layer(legacy);
+@import url("boss.css") layer(legacy);
+@import url("choices.css") layer(legacy);
+@import url("combat.css?v=27") layer(legacy);
+@import url("equipment.css") layer(legacy);
+@import url("fishing.css") layer(legacy);
+@import url("forge.css") layer(legacy);
+@import url("inventory.css") layer(legacy);
+@import url("layout.css") layer(legacy);
+@import url("log.css") layer(legacy);
+@import url("loot.css") layer(legacy);
+@import url("shop.css") layer(legacy);
+@import url("starting.css") layer(legacy);
+@import url("stats.css") layer(legacy);
+@import url("escape.css") layer(legacy);
+@import url("gameover.css") layer(legacy);
+@import url("alchemist.css") layer(legacy);
+@import url("rest.css") layer(legacy);
+@import url("armourer.css") layer(legacy);
+@import url("sharpen.css") layer(legacy);
+@import url("transition.css") layer(legacy);
+@import url("workshop.css") layer(legacy);
+@import url("weapon_merchant.css") layer(legacy);
+@import url("shrine.css") layer(legacy);
+@import url("treasure_room.css") layer(legacy);
+@import url("sprites.css") layer(legacy);
+@import url("relics.css") layer(legacy);
+@import url("relic_room.css") layer(legacy);

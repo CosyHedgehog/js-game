@@ -62,9 +62,11 @@ class EventsUI {
             eventIcon.className = 'event-icon';
             if (eventType === 'monster') {
                 const monster = MONSTERS[encounter.monsterId];
-                eventIcon.textContent = monster?.icon || '⚔️';
+                const portrait = ActorArt.portrait(encounter.monsterId);
+                if (portrait) eventIcon.innerHTML = portrait;
+                else eventIcon.innerHTML = Icons.stat('attack');
             } else {
-                eventIcon.textContent = eventData.icon || '❓';
+                eventIcon.innerHTML = Icons.event(eventType);
             }
             cardContent.appendChild(eventIcon);
 
@@ -89,15 +91,15 @@ if (eventType === 'monster') {
         let totalXp = killXp + 1;
 
         descriptionHTML += `<div class="monster-stats-summary">
-            <div>❤️ HP: ${monster.health}</div>
-            <div>⚔️ Atk: ${monster.attack}</div>
-            <div>🛡️ Def: ${monster.defense}</div>
-            <div>⚡ Spd: ${monster.speed}s</div>
-            <div>💰 Gold: ${monster.goldDrop[0]}-${monster.goldDrop[1]}</div>
-            <div style="color: #64B5F6;">📈 XP: ${totalXp}</div>
+            <div>${Icons.stat('health')} HP: ${monster.health}</div>
+            <div>${Icons.stat('attack')} Atk: ${monster.attack}</div>
+            <div>${Icons.stat('defense')} Def: ${monster.defense}</div>
+            <div>${Icons.stat('speed')} Spd: ${monster.speed}s</div>
+            <div>${Icons.stat('gold')} Gold: ${monster.goldDrop[0]}-${monster.goldDrop[1]}</div>
+            <div style="color: #64B5F6;">${Icons.stat('xp')} XP: ${totalXp}</div>
         </div>`;
         if (monster.mechanics) {
-            descriptionHTML += `<div class="monster-mechanics-summary">✨ ${monster.mechanics}</div>`;
+            descriptionHTML += `<div class="monster-mechanics-summary">${Icons.stat('special')} ${monster.mechanics}</div>`;
         }
         description.innerHTML = descriptionHTML;
     } else {
@@ -106,7 +108,7 @@ if (eventType === 'monster') {
 } else {
     let details = this.ui.game.getEncounterDetails(encounter);
     // Add XP info for non-monster events
-    details += `<div style="margin-top: 10px; color: #64B5F6; font-size: 0.9em;">📈 XP: 1</div>`;
+    details += `<div style="margin-top: 10px; color: #64B5F6; font-size: 0.9em;">${Icons.stat('xp')} XP: 1</div>`;
     description.innerHTML = details;
 }
             cardContent.appendChild(description);

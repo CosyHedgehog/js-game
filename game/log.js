@@ -32,12 +32,10 @@ class Log {
         this.ui.outputLog.innerHTML = '';
         this.game.logMessages.forEach(msg => {
             const li = document.createElement('li');
-            li.textContent = msg;
+            li.innerHTML = msg; // Messages carry colour markup from the game's own code.
             this.ui.outputLog.appendChild(li);
         });
 
-        if (this.ui.outputLogArea) {
-            this.ui.outputLogArea.scrollTop = this.ui.outputLogArea.scrollHeight;
-        }
+        this.ui.panels.scrollLog();
     }
 }

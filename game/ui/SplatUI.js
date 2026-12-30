@@ -4,7 +4,9 @@ class SplatUI {
     }
     
     render(selector, amount, type = 'damage', blocked = 0, fullBlock = false) {
-        const container = document.querySelector(selector);
+        // In combat, numbers float over the fighters rather than their stat bars.
+        const stagePops = { '.player-side': '#combat-player-pops', '.enemy-side': '#combat-enemy-pops' };
+        const container = document.querySelector(stagePops[selector] || selector);
         if (!container) {
             console.error(`Damage splat container not found with selector: ${selector}`);
             return;
@@ -34,9 +36,9 @@ class SplatUI {
         splat.classList.add(type);
         if (type === 'damage') {
             if (fullBlock) {
-                splat.innerHTML = `<span style="color: #aaaaaa">BLOCKED ${blocked}</span>`;
+                splat.innerHTML = `<span class="blocked-text">Blocked ${blocked}</span>`;
             } else if (amount === 0) {
-                splat.textContent = "0";
+                splat.textContent = stagePops[selector] ? "Miss" : "0";
                 splat.classList.add('zero-damage');
             } else {
                 splat.textContent = amount;

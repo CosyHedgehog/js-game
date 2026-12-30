@@ -16,8 +16,10 @@ class CombatUI {
         const enemyHealthBar = document.querySelector('.enemy-health');
         if (enemyHealthBar) enemyHealthBar.style.width = `${initialEnemyPercentage}%`;
 
+        this.ui.stage.render(enemy);
         this.updateCombatTimers(player.attackTimer, enemy.attackTimer);
         this.updateCombatStats(player, enemy);
+        this.ui.quickBar.start();
 
         // --- Initial Mechanic Icon Setup --- 
         const iconContainer = document.querySelector('.enemy-side .mechanic-icon-container');
@@ -34,7 +36,6 @@ class CombatUI {
         enemyBreathTimer, enemyBreathInterval,
         enemyStunTimer, enemyStunInterval,
         enemyRegenTimer, enemyRegenInterval,
-        enemySlimeTimer, enemySlimeInterval,
         enemyFormSwitchTimer, enemyFormSwitchInterval,
         currentEnemyForm) {
             const playerTimerEl = document.getElementById('combat-player-timer');
@@ -50,9 +51,6 @@ class CombatUI {
         const enemyRegenTimerEl = document.getElementById('combat-enemy-regen-timer');
         const enemyRegenTimerContainer = document.querySelector('.regen-timer');
         const enemyRegenTimerBar = document.querySelector('.enemy-regen-timer');
-        const enemySlimeTimerEl = document.getElementById('combat-enemy-slime-timer');
-        const enemySlimeTimerContainer = document.querySelector('.slime-timer');
-        const enemySlimeTimerBar = document.querySelector('.enemy-slime-timer');
         const enemyFormSwitchTimerEl = this.ui.combatEnemyFormSwitchTimerText;
         const enemyFormSwitchTimerContainer = this.ui.combatEnemyFormSwitchTimerContainer;
         const enemyFormSwitchTimerBar = this.ui.combatEnemyFormSwitchTimerBar;
@@ -73,7 +71,7 @@ class CombatUI {
             if (playerContainer) {
                 if (playerDelay > 0) {
                     playerContainer.classList.add('player-delayed');
-                    playerTimerEl.textContent = `Delayed ${playerDelay.toFixed(1)}s`;
+                    playerTimerEl.textContent = `delayed ${playerDelay.toFixed(1)}`;
 
                     if (this.ui.game.player.isStunned) {
                         playerTimerBar.style.width = `${(playerDelay / this.ui.game.player.activeEffects.stun.duration) * 100}%`;
@@ -140,19 +138,6 @@ class CombatUI {
             }
         }
 
-        if (enemySlimeTimerContainer) {
-            if (enemySlimeInterval !== null && enemySlimeInterval > 0) {
-                enemySlimeTimerContainer.classList.remove('hidden');
-                if (enemySlimeTimerEl) enemySlimeTimerEl.textContent = enemySlimeTimer.toFixed(1);
-                if (enemySlimeTimerBar) {
-                    const slimeProgress = 1 - (enemySlimeTimer / enemySlimeInterval);
-                    enemySlimeTimerBar.style.width = `${Math.min(100, slimeProgress * 100)}%`;
-                }
-            } else {
-                enemySlimeTimerContainer.classList.add('hidden');
-            }
-        }
-
         if (enemyFormSwitchTimerContainer) {
             if (enemyFormSwitchInterval !== null && enemyFormSwitchInterval > 0) {
                 enemyFormSwitchTimerContainer.classList.remove('hidden');
@@ -178,15 +163,34 @@ class CombatUI {
         }
     }
 
+    /** Runs many times a second, so the page is only touched when the number has changed. */
+    setStat(element, icon, value) {
+        if (element.dataset.value === String(value)) return;
+        element.dataset.value = value;
+        element.innerHTML = `${Icons.stat(icon)} ${value}`;
+    }
+
+    /** The coat's bar shows what is left of it, or how soon it will be back. */
+    updateCoat({ slimeCoat, coat, coatTimer, coatRegrowSeconds }) {
+        const row = document.querySelector('.coat-timer');
+        row.classList.toggle('hidden', !slimeCoat);
+        if (!slimeCoat) return;
+        row.classList.toggle('broken', coat === 0);
+        row.querySelector('.timer-text').textContent = coat > 0 ? `Slime coat ${coat}/${slimeCoat}` : `Coat back in ${coatTimer.toFixed(1)}s`;
+        row.querySelector('.timer-bar').style.width = `${(coat > 0 ? coat / slimeCoat : 1 - coatTimer / coatRegrowSeconds) * 100}%`;
+    }
+
     updateCombatStats(player, enemy) {
+        this.ui.quickBar.update();
+        this.updateCoat(enemy);
         if (this.ui.combatPlayerAtk) {
-            this.ui.combatPlayerAtk.textContent = `⚔️ ${player.getAttack()}`;
+            this.setStat(this.ui.combatPlayerAtk, 'attack', player.getAttack());
         }
         if (this.ui.combatPlayerDef) {
-            this.ui.combatPlayerDef.textContent = `🛡️ ${player.getDefense()}`;
+            this.setStat(this.ui.combatPlayerDef, 'defense', player.getDefense());
         }
         if (this.ui.combatPlayerSpd) {
-            this.ui.combatPlayerSpd.textContent = `⚡️ ${player.getAttackSpeed().toFixed(1)}s`;
+            this.setStat(this.ui.combatPlayerSpd, 'speed', `${player.getAttackSpeed().toFixed(1)}s`);
         }
         if (this.ui.combatPlayerHp) {
             const playerMaxHp = player.getMaxHealth();
@@ -198,7 +202,7 @@ class CombatUI {
         }
 
         if (this.ui.combatEnemyAtk) {
-            this.ui.combatEnemyAtk.textContent = `⚔️ ${enemy.currentAttack}`;
+            this.setStat(this.ui.combatEnemyAtk, 'attack', enemy.currentAttack);
             if (enemy.currentAttack > enemy.attack) {
                 this.ui.combatEnemyAtk.classList.add('enraged');
             } else {
@@ -206,7 +210,7 @@ class CombatUI {
             }
         }
         if (this.ui.combatEnemyDef) {
-            this.ui.combatEnemyDef.textContent = `🛡️ ${enemy.currentDefense}`;
+            this.setStat(this.ui.combatEnemyDef, 'defense', enemy.currentDefense);
             if (enemy.scalesHardened) {
                 this.ui.combatEnemyDef.classList.add('hardened');
             } else {
@@ -214,7 +218,7 @@ class CombatUI {
             }
         }
         if (this.ui.combatEnemySpd) {
-            this.ui.combatEnemySpd.textContent = `⚡️ ${enemy.currentSpeed.toFixed(1)}s`;
+            this.setStat(this.ui.combatEnemySpd, 'speed', `${enemy.currentSpeed.toFixed(1)}s`);
         }
         if (this.ui.combatEnemyHp) {
             const enemyMaxHp = enemy.maxHealth;
@@ -259,8 +263,6 @@ class CombatUI {
             enemy.timedStunInterval,
             enemy.regenerationTimer,
             enemy.regenerationInterval,
-            enemy.slimeAttackTimer,
-            enemy.slimeInterval,
             enemy.formSwitchTimer,
             enemy.formSwitchInterval,
             enemy.currentForm
@@ -277,6 +279,9 @@ class CombatUI {
     }
 
     updateCombatantHealth(who, current, max, damage = 0, blocked = 0, isHeal = false, fullBlock = false) {
+        if (fullBlock) this.ui.stage.block(who);
+        else if (!isHeal && damage > 0) this.ui.stage.hit(who);
+
         const percentage = (current / max) * 100;
         let splatType = isHeal ? 'heal' : 'damage';
 
@@ -390,6 +395,8 @@ class CombatUI {
                 stateKey = enemy.currentAttack > enemy.attack ? 'enraged' : 'normal';
             } else if (enemy.hardenThreshold) {
                 stateKey = enemy.scalesHardened ? 'hardened' : 'normal';
+            } else if (enemy.slimeCoat) {
+                stateKey = enemy.coat > 0 ? 'coated' : 'bare';
             } else if (enemy.speedIncreaseThreshold) {
                 stateKey = enemy.currentSpeed < enemy.speed ? 'quickened' : 'normal';
             }

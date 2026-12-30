@@ -9,10 +9,9 @@ class StatsUI {
 
         // Level and XP
         if (this.ui.statLevel) this.ui.statLevel.textContent = player.level;
-        if (this.ui.statXp) this.ui.statXp.textContent = player.xp;
-        if (this.ui.statXpMax) this.ui.statXpMax.textContent = player.getXpToNextLevel();
+        if (this.ui.statXpText) this.ui.statXpText.textContent = player.isMaxLevel ? 'Max' : `${player.xp}/${player.getXpToNextLevel()} XP`;
         if (this.ui.xpBarFill) {
-            const xpPercent = (player.xp / player.getXpToNextLevel()) * 100;
+            const xpPercent = player.isMaxLevel ? 100 : (player.xp / player.getXpToNextLevel()) * 100;
             this.ui.xpBarFill.style.width = `${xpPercent}%`;
         }
 
@@ -97,6 +96,7 @@ class StatsUI {
             attackTooltip = attackTooltip + `<br>Boosted by +${tempAttackBonus} <br> (until combat ends).`;
         }
         // Add shrine contribution to tooltip if applicable
+        if (player.levelBonus.attack > 0) attackTooltip += `<br>+${player.levelBonus.attack} from levels`;
         if (player.shrineAttackIncrease > 0) {
              attackTooltip += `<br>+${player.shrineAttackIncrease} from shrine`;
         }
@@ -134,6 +134,7 @@ class StatsUI {
             defenseTooltip = defenseTooltip + `<br>Boosted by +${tempDefenseBonus} <br> (until combat ends).`;
         }
         // Add shrine contribution to tooltip if applicable
+        if (player.levelBonus.defense > 0) defenseTooltip += `<br>+${player.levelBonus.defense} from levels`;
         if (player.shrineDefenseIncrease > 0) {
             defenseTooltip += `<br>+${player.shrineDefenseIncrease} from shrine`;
         }
@@ -151,6 +152,7 @@ class StatsUI {
             speedTooltip = `Time between your attacks <br> (lower is faster, minimum 0.5s).<br>Boosted by -${player.tempSpeedReduction.toFixed(1)}s <br> (until combat ends).`;
         }
          // Add shrine contribution to tooltip if applicable
+        if (player.levelBonus.speed > 0) speedTooltip += `<br>-${player.levelBonus.speed.toFixed(1)}s from levels`;
         if (player.shrineSpeedReduction > 0) {
             speedTooltip += `<br>-${player.shrineSpeedReduction.toFixed(1)}s from shrine`;
         }

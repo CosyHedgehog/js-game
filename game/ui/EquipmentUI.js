@@ -10,6 +10,11 @@ class EquipmentUI {
         mainContainer.innerHTML = ''; // Clear previous content
         mainContainer.classList.add('equipment-panel-grid'); // Add a class for grid styling
 
+        const hero = document.createElement('div');
+        hero.className = 'gear-hero';
+        hero.innerHTML = HeroArt.portrait(this.ui.game.player);
+        mainContainer.appendChild(hero);
+
         const slotOrder = ['weapon', 'shield', 'body', 'legs', 'helm', 'ring']; // New order for 2x3 grid
 
         for (const slotName of slotOrder) {

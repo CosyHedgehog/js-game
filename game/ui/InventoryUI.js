@@ -35,8 +35,6 @@ class InventoryUI {
             });
 
             // Clear previous dynamic elements first
-            const existingSlimeTimer = slot.querySelector('.slime-timer-text');
-            if (existingSlimeTimer) existingSlimeTimer.remove();
             const existingStunTimer = slot.querySelector('.stun-timer-text');
             if (existingStunTimer) existingStunTimer.remove();
             const existingChip = slot.querySelector('.equipped-slot-chip, .food-action-chip, .tool-action-chip, .potion-action-chip');
@@ -44,8 +42,6 @@ class InventoryUI {
             slot.innerHTML = ''; // Clear item name span potentially
 
             slot.classList.remove('slot-empty', 'slot-filled', 'dragging', 'equipped', 'food-stunned', 'item-stunned');
-            slot.classList.remove('item-slimed');
-            delete slot.dataset.isSlimed;
             delete slot.dataset.isItemStunned;
 
             if (item) {
@@ -176,23 +172,12 @@ class InventoryUI {
 
                         this.ui.showTooltip(currentTooltipContent.replace(/\n/g, '<br>'), this.ui.itemTooltip, e);
                     });
-
-                    if (this.ui.game.state === 'blacksmith' && (item.type === 'weapon' || item.type === 'armor')) {
-                        slot.classList.add('blacksmith-valid');
-                    } else if (this.ui.game.state === 'armourer' && item.type === 'armor') {
-                        slot.classList.add('armourer-valid');
-                    } else if (this.ui.game.state === 'sharpen' && item.type === 'weapon') {
-                        slot.classList.add('sharpen-valid');
-                    }
                 }
-
-                let isSlimed = this.ui.game.player.slimedItems && this.ui.game.player.slimedItems[index] > 0;
 
                 let isItemStunned = false;
                 if (this.ui.game.state === 'combat' && this.ui.game.player.isStunned) {
                     isItemStunned = true;
                     slot.classList.add('item-stunned');
-                    slot.style.cursor = 'default';
                     slot.dataset.isItemStunned = 'true';
 
                     // --- Add Stun Timer Text ---
@@ -215,9 +200,6 @@ class InventoryUI {
                     let currentActionText = originalActionText;
                     if (slot.dataset.isItemStunned === 'true') {
                         currentActionText = "<span style='color: #ffd700;'>[Stunned!]</span>";
-                    } else if (slot.dataset.isSlimed === 'true') {
-                        const remainingTime = this.ui.game.player.slimedItems[index];
-                        currentActionText = `<span style='color: #8BC34A;'>[Slimed! Cannot Use]</span>`;
                     }
 
                     let tooltipContent = '';
@@ -238,13 +220,15 @@ class InventoryUI {
                 slot._tooltipEnterHandler = enterHandler;
                 slot._tooltipLeaveHandler = leaveHandler;
 
-                slot.removeEventListener('click', slot._clickHandler);
-                if (originalClickHandler && !isItemStunned && !isSlimed) {
-                    slot.addEventListener('click', originalClickHandler);
-                    slot._clickHandler = originalClickHandler; slot.style.cursor = 'pointer';
-                } else {
-                    slot.style.cursor = 'default';
-                }
+                // Taps open the item's card. A mouse on a wide screen uses the item straight away.
+                slot.style.cursor = 'pointer';
+                slot.addEventListener('click', (event) => {
+                    if (PanelsUI.usesTapControls()) {
+                        this.ui.itemSheet.open(index);
+                    } else if (originalClickHandler && !isItemStunned) {
+                        originalClickHandler(event);
+                    }
+                });
 
                 if (isEquipped) {
                     slot.classList.add('equipped');
@@ -293,23 +277,6 @@ class InventoryUI {
                         ringChip.textContent = 'Ring';
                         slot.appendChild(ringChip);
                     }
-                }
-
-                if (isSlimed) {
-                    slot.classList.add('item-slimed');
-                    slot.dataset.isSlimed = 'true';
-                    if (slot._clickHandler) {
-                        slot.removeEventListener('click', slot._clickHandler);
-                        delete slot._clickHandler;
-                    }
-
-                    // --- Add Timer Text --- 
-                    const remainingTime = this.ui.game.player.slimedItems[index];
-                    const timerTextElement = document.createElement('div');
-                    timerTextElement.classList.add('slime-timer-text');
-                    timerTextElement.textContent = remainingTime.toFixed(1) + 's';
-                    slot.appendChild(timerTextElement);
-                    // --- End Timer Text --- 
                 }
 
             } else {

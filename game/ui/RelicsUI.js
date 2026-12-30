@@ -20,11 +20,14 @@ class RelicsUI {
         player.relics.forEach(relic => {
             const relicElement = document.createElement('div');
             relicElement.className = 'relic-icon';
-            relicElement.textContent = relic.emoji || '❓';
+            relicElement.innerHTML = `
+                <span class="relic-emoji">${Icons.relic(relic)}</span>
+                <span class="relic-text"><b>${relic.name}</b>${relic.description}</span>`;
             
             const tooltipText = `<b>${relic.name}</b><br>${relic.description}`;
             
             relicElement.addEventListener('mouseenter', (e) => {
+                if (PanelsUI.isNarrow()) return; // The name and description are already on show there.
                 this.ui.showTooltip(tooltipText, document.getElementById('stat-tooltip'), e);
             });
             

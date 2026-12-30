@@ -1,4 +1,6 @@
 class Player {
+    static MAX_LEVEL = 5;
+
     constructor() {
         this.gold = 0;
         this.maxHealth = 10;
@@ -26,10 +28,12 @@ class Player {
         this.shrineAttackIncrease = 0;
         this.shrineDefenseIncrease = 0;
         this.shrineSpeedReduction = 0;
+        this.levelBonus = { attack: 0, defense: 0, speed: 0 }; // Picked when levelling up.
+        this.levelPicks = {}; // Which reward was taken at each level.
+        this.levelUpsToSpend = 0;
         this.healOverTimeEffects = [];
         this.activeEffects = {};
         this.isStunned = false;
-        this.slimedItems = {};
 
         // Track stats for relics
         this.monsterKills = 0;
@@ -41,16 +45,22 @@ class Player {
         return this.level * 5;
     }
 
+    get isMaxLevel() { return this.level >= Player.MAX_LEVEL; }
+
     gainXp(amount) {
+        if (this.isMaxLevel) return;
+        game?.addLog(`Gained ${amount} XP!`);
         this.xp += amount;
-        while (this.xp >= this.getXpToNextLevel()) {
+        while (!this.isMaxLevel && this.xp >= this.getXpToNextLevel()) {
             this.xp -= this.getXpToNextLevel();
             this.levelUp();
         }
+        if (this.isMaxLevel) this.xp = 0;
     }
 
     levelUp() {
         this.level++;
+        this.levelUpsToSpend++; // The game offers a reward for it before the next round.
         game?.addLog(`<span style="color: #ffd700; font-weight: bold;">LEVEL UP! You are now level ${this.level}!</span>`);
     }
 
@@ -69,7 +79,7 @@ class Player {
     }
 
     getAttack() {
-        let totalAttack = this.baseAttack + this.tempAttack;
+        let totalAttack = this.baseAttack + this.levelBonus.attack + this.tempAttack;
         const weaponIndex = this.equipment.weapon;
         const weapon = weaponIndex !== null ? this.inventory[weaponIndex] : null;
         
@@ -139,7 +149,7 @@ class Player {
         });
         baseSpeed -= relicSpeedBonus;
 
-        let totalSpeedReduction = this.tempSpeedReduction;
+        let totalSpeedReduction = this.tempSpeedReduction + this.levelBonus.speed;
         const ringIndex = this.equipment.ring;
         if (ringIndex !== null && this.inventory[ringIndex]?.stats?.speedReduction) {
             totalSpeedReduction += this.inventory[ringIndex].stats.speedReduction;
@@ -152,7 +162,7 @@ class Player {
     }
 
     getDefense() {
-        let totalDefense = this.baseDefense + this.tempDefense;
+        let totalDefense = this.baseDefense + this.levelBonus.defense + this.tempDefense;
         Object.values(this.equipment).forEach(index => {
             if (index !== null && this.inventory[index]?.stats?.defense) {
                 totalDefense += this.inventory[index].stats.defense;
@@ -263,6 +273,8 @@ class Player {
         }
         return false;
     }
+
+    hasItem(id) { return this.inventory.some(item => item?.id === id); }
 
     removeItem(index) {
         if (index >= 0 && index < this.inventory.length && this.inventory[index]) {

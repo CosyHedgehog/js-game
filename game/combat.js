@@ -18,7 +18,8 @@ class Combat {
             regenerationTimer: enemy.name === 'Moss Giant' ? 5 : 0,
             regenerationAmount: enemy.regenerationAmount || 0,
             regenerationInterval: enemy.name === 'Moss Giant' ? 5 : null,
-            slimeAttackTimer: enemy.hasSlimeAttack ? enemy.slimeInterval : null,
+            coat: enemy.slimeCoat || 0,
+            coatTimer: 0,
             currentForm: enemy.initialForm || null,
             formSwitchTimer: enemy.hasFormSwitching ? enemy.formSwitchInterval : null,
             regenerationTickCooldown: enemy.hasRegeneration ? enemy.regenerationInterval ? 1 : null : null,
@@ -66,10 +67,13 @@ class Combat {
         }
 
         if (pauseBtn) {
+            pauseBtn.textContent = "Pause";
+            pauseBtn.classList.remove('active');
             pauseBtn.onclick = () => {
                 this.isPaused = !this.isPaused;
                 pauseBtn.textContent = this.isPaused ? "Resume" : "Pause";
                 pauseBtn.classList.toggle('active', this.isPaused);
+                this.ui.stage.setPaused(this.isPaused);
             };
         }
 
@@ -79,6 +83,7 @@ class Combat {
             btn?.classList.add('active');
         };
 
+        setSpeed(1.0, speed1Btn);
         if (speed05Btn) speed05Btn.onclick = () => setSpeed(0.5, speed05Btn);
         if (speed1Btn) speed1Btn.onclick = () => setSpeed(1.0, speed1Btn);
         if (speed2Btn) speed2Btn.onclick = () => setSpeed(2.0, speed2Btn);
@@ -89,6 +94,7 @@ class Combat {
         document.getElementById('combat-start-button')?.classList.add('hidden');
         document.querySelector('.combat-speed-controls')?.classList.remove('hidden');
         this.game.addLog("The fight begins!");
+        this.ui.stage.say('');
     }
 
     start() {
@@ -169,10 +175,6 @@ class Combat {
         if (this.enemy.timedStunTimer !== null) {
             this.enemy.timedStunTimer = Math.max(0, this.enemy.timedStunTimer - scaledTimeScale);
         }
-        if (this.enemy.slimeAttackTimer !== null) {
-            this.enemy.slimeAttackTimer = Math.max(0, this.enemy.slimeAttackTimer - scaledTimeScale);
-        }
-
         if (this.enemy.ferocityActive) {
             this.enemy.ferocityTimer = Math.max(0, this.enemy.ferocityTimer - scaledTimeScale);
             if (this.enemy.ferocityTimer <= 0) {
@@ -259,6 +261,14 @@ class Combat {
         // --- End Ent Regeneration ---
 
         const healthPercent = this.enemy.health / this.enemy.maxHealth;
+
+        if (this.enemy.slimeCoat && this.enemy.coat === 0) {
+            this.enemy.coatTimer = Math.max(0, this.enemy.coatTimer - scaledTimeScale);
+            if (this.enemy.coatTimer === 0 && this.enemy.health > 0) {
+                this.enemy.coat = this.enemy.slimeCoat;
+                this.game.addLog(`<span style="color: #8BC34A;">${this.enemy.name}'s slime coat grows back!</span>`);
+            }
+        }
 
         if (this.enemy.speedIncreaseThreshold && this.enemy.speedIncreasePercent) {
             const baseSpeed = this.enemy.speed; // Original speed from definition
@@ -354,16 +364,16 @@ class Combat {
             this.enemy.timedStunInterval,
             this.enemy.regenerationTimer,
             this.enemy.regenerationInterval,
-            this.enemy.slimeAttackTimer,
-            this.enemy.slimeInterval,
             this.enemy.formSwitchTimer,
             this.enemy.formSwitchInterval,
             this.enemy.currentForm
         );
         this.ui.updateCombatStats(this.player, this.enemy);
+        this.ui.stage.tick(this.player, this.enemy);
         if (!this.player.attackTimerPaused && this.player.attackTimer <= 0) {
             this.playerAttack();
             playerActed = true;
+            this.ui.stage.landed('player');
             this.player.attackTimer = this.player.getAttackSpeed();
         }
 
@@ -380,31 +390,8 @@ class Combat {
         if (this.enemy.attackTimer <= 0) {
             this.enemyAttack();
             enemyActed = true;
+            this.ui.stage.landed('enemy');
             this.enemy.attackTimer = this.enemy.currentSpeed;
-        }
-
-        // Decrement slime duration timers on player items
-        for (const index in this.player.slimedItems) {
-            const numericIndex = parseInt(index);
-            this.player.slimedItems[numericIndex] = Math.max(0, this.player.slimedItems[numericIndex] - tickSeconds);
-            
-            // Find the corresponding inventory slot and timer text element
-            const slotElement = this.ui.inventoryGrid?.querySelector(`.inventory-slot[data-index="${numericIndex}"]`);
-            const timerTextElement = slotElement?.querySelector('.slime-timer-text');
-
-            if (this.player.slimedItems[numericIndex] <= 0) {
-                delete this.player.slimedItems[numericIndex];
-                // Re-render inventory to remove visual effect and timer text
-                this.ui.renderInventory(); 
-            } else if (timerTextElement) {
-                 // Update existing timer text if timer is still active
-                timerTextElement.textContent = this.player.slimedItems[numericIndex].toFixed(1) + 's';
-            }
-        }
-
-        if (this.enemy.slimeAttackTimer !== null && this.enemy.slimeAttackTimer <= 0) {
-            this.enemySlimeAttack();
-            this.enemy.slimeAttackTimer = this.enemy.slimeInterval;
         }
     }
 
@@ -433,14 +420,20 @@ class Combat {
         }
 
         // Relic: Execute monsters at 10% or less health
+        let executed = false;
         if (this.player.hasRelic('relic_execute') && !this.enemy.isBoss && (this.enemy.health / this.enemy.maxHealth) <= 0.1) {
             damageDealt = this.enemy.health;
+            executed = true;
             this.game.addLog(`<span style="color: #f44336; font-weight: bold;">EXECUTE!</span>`);
         }
 
+        const soaked = executed ? 0 : this.soakIntoCoat(damageDealt);
+        damageDealt -= soaked;
         this.enemy.health = Math.max(0, this.enemy.health - damageDealt);
 
-        if (damageDealt === 0 && actualBlocked > 0) {
+        if (soaked > 0) {
+            this.game.addLog(`You attack ${this.enemy.name}. The slime coat soaks up ${soaked} damage${damageDealt > 0 ? ` and ${damageDealt} gets through` : ''}.`);
+        } else if (damageDealt === 0 && actualBlocked > 0) {
             this.game.addLog(`You attack ${this.enemy.name} but they block all ${actualBlocked} damage!`);
         } else {
             this.game.addLog(`You attack ${this.enemy.name} for ${damageDealt} damage. (${finalPlayerAttackRoll} - ${actualBlocked} blocked)`);
@@ -455,15 +448,18 @@ class Combat {
             }
         }
 
-        this.ui.updateCombatantHealth(
-            'enemy',
-            this.enemy.health,
-            this.enemy.maxHealth,
-            damageDealt,
-            actualBlocked,
-            false,
-            damageDealt === 0 && actualBlocked > 0
-        );
+        if (soaked > 0) this.ui.showCoatHit(soaked);
+        if (soaked === 0 || damageDealt > 0) {
+            this.ui.updateCombatantHealth(
+                'enemy',
+                this.enemy.health,
+                this.enemy.maxHealth,
+                damageDealt,
+                actualBlocked,
+                false,
+                damageDealt === 0 && actualBlocked > 0
+            );
+        }
         this.ui.updatePlayerStats();
 
         if (this.enemy.hasFerocity && damageDealt > 0 && !this.enemy.ferocityActive) {
@@ -490,6 +486,26 @@ class Combat {
         this.checkCombatEnd();
     }
 
+    /** Lets a slime coat take what it can of some damage. Returns how much it took. */
+    soakIntoCoat(damage) {
+        const soaked = Math.min(this.enemy.coat, damage);
+        if (soaked <= 0) return 0;
+        this.enemy.coat -= soaked;
+        if (this.enemy.coat === 0) {
+            this.enemy.coatTimer = this.enemy.coatRegrowSeconds;
+            this.game.addLog(`<span style="color: #8BC34A;">${this.enemy.name}'s slime coat breaks!</span>`);
+        }
+        return soaked;
+    }
+
+    /** Hurts the enemy with something other than the hero's own attack. */
+    damageEnemy(damage) {
+        const soaked = this.soakIntoCoat(damage);
+        this.enemy.health = Math.max(0, this.enemy.health - (damage - soaked));
+        if (soaked > 0) this.ui.showCoatHit(soaked);
+        if (damage > soaked) this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, damage - soaked, 0, false);
+    }
+
     enemyAttack() {
         const enemyAttackRoll = this.game.rollDamage(this.enemy.currentAttack);
         const playerDefenseRoll = this.game.rollDamage(this.player.getDefense());
@@ -507,9 +523,8 @@ class Combat {
         
         // Relic: Reflect 1 damage per attack
         if (this.player.hasRelic('relic_reflect_damage')) {
-            this.enemy.health = Math.max(0, this.enemy.health - 1);
             this.game.addLog(`<span style="color: #e57373;">Relic reflects 1 damage to ${this.enemy.name}!</span>`);
-            this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, 1, 0, false);
+            this.damageEnemy(1);
         }
 
         let logMessage = `${this.enemy.name} attacks`;
@@ -562,6 +577,7 @@ class Combat {
 
         this.ui.createDamageSplat('.player-side', damage, 'burn');
         this.ui.playPlayerAnimation('player-breath-hit', 1000);
+        this.ui.stage.breath();
 
         if (this.enemy.breathDotDamage && this.enemy.breathDotDuration && this.enemy.breathDotTickInterval) {
             if (!this.player.activeEffects.burning) {
@@ -584,6 +600,8 @@ class Combat {
     handlePlayerItemUse(useResult) {
         if (useResult.success) {
             this.game.addLog(useResult.message);
+            this.ui.stage.consume(useResult.item);
+            if (useResult.buffType) this.ui.createDamageSplat('.player-side', useResult.buffAmount, `buff-${useResult.buffType}`);
             if (useResult.actionDelay > 0) {
                 this.player.attackTimerPaused = true;
                 this.player.pendingActionDelay = useResult.actionDelay;
@@ -598,8 +616,6 @@ class Combat {
                     this.enemy.timedStunInterval,
                     this.enemy.regenerationTimer,
                     this.enemy.regenerationInterval,
-                    this.enemy.slimeAttackTimer,
-                    this.enemy.slimeInterval,
                     this.enemy.formSwitchTimer,
                     this.enemy.formSwitchInterval,
                     this.enemy.currentForm
@@ -627,6 +643,8 @@ class Combat {
             }
 
             this.game.addLog(`You defeated the ${this.enemy.name}!`);
+            this.ui.stage.say(`${this.enemy.name} is slain`);
+            this.ui.stage.die('enemy');
             clearInterval(this.intervalId); this.intervalId = null;
 
             setTimeout(() => {
@@ -639,6 +657,8 @@ class Combat {
         } else if (this.player.health <= 0) {
             this.ui.updateCombatantHealth('player', this.player.health, this.player.maxHealth, 0, 0, true);
             this.game.addLog(`You were defeated by the ${this.enemy.name}...`);
+            this.ui.stage.say('You have fallen');
+            this.ui.stage.die('player');
             clearInterval(this.intervalId); this.intervalId = null;
 
             console.error("checkCombatEnd", this.enemy.health, this.player.health);
@@ -664,7 +684,6 @@ class Combat {
         if (enemySpdStat) {
             enemySpdStat.classList.remove('stat-highlight-speed');
         }
-        this.player.slimedItems = {};
         this.player.activeEffects = {};
         
         if (playerWon) {
@@ -689,7 +708,6 @@ class Combat {
             const totalXp = xpGain + 1;
             
             this.player.gainXp(totalXp);
-            this.game.addLog(`Gained ${totalXp} XP!`);
 
             // Relic: Heal 5 health after a kill
             if (this.player.hasRelic('relic_heal_on_kill')) {
@@ -821,98 +839,8 @@ class Combat {
             }, 800);
         }
         this.ui.createDamageSplat('.player-side', 'Stunned!', 'stun');
+        this.ui.stage.boulderLanded(this.enemy);
 
         this.ui.renderInventory();
-    }
-
-    enemySlimeAttack() {
-        if (!this.enemy.hasSlimeAttack) return;
-
-        // Find all occupied inventory slot indices
-        const occupiedIndices = [];
-        this.player.inventory.forEach((item, index) => {
-            if (item) {
-                occupiedIndices.push(index);
-            }
-        });
-
-        if (occupiedIndices.length === 0) {
-            this.game.addLog(`${this.enemy.name} tries to slime your items, but your inventory is empty!`);
-            return;
-        }
-
-        // Determine how many items to slime (up to 3, or fewer if inventory has less)
-        const numToSlime = Math.min(this.game.getRandomInt(this.enemy.slimeMin, this.enemy.slimeMax), occupiedIndices.length);
-        const targets = [];
-        const availableIndices = [...occupiedIndices]; // Copy to avoid modifying original
-
-        // Select distinct random indices
-        for (let i = 0; i < numToSlime; i++) {
-            if (availableIndices.length === 0) break; // Should not happen if numToSlime is correct, but safety check
-            const randomIndex = this.game.getRandomInt(0, availableIndices.length - 1);
-            targets.push(availableIndices.splice(randomIndex, 1)[0]); // Pick and remove index
-        }
-
-        if (targets.length === 0) return; // No targets selected
-
-        let equippedWeaponSlimed = false;
-        this.game.addLog(`<span style="color: #8BC34A;">${this.enemy.name} launches a volley of slime!</span>`);
-
-        // Process each targeted slot
-        targets.forEach(index => {
-            const item = this.player.inventory[index];
-            if (!item) return; // Should not happen, but safety check
-
-            const alreadySlimed = this.player.slimedItems[index] > 0;
-            this.player.slimedItems[index] = this.enemy.slimeDuration;
-
-            if (alreadySlimed) {
-                this.game.addLog(`<span style="color: #8BC34A;">Your ${item.name} gets re-slimed! (Duration refreshed)</span>`);
-            } else {
-                this.game.addLog(`<span style="color: #8BC34A;">Your ${item.name} is covered in slime! (Cannot use for ${this.enemy.slimeDuration.toFixed(1)}s)</span>`);
-            }
-
-            // Check if the item is equippable and equipped
-            if (item.type === 'weapon' || item.type === 'armor' || item.type === 'ring') {
-                let isEquipped = false;
-                let equippedSlotName = null;
-
-                for (const slotName in this.player.equipment) {
-                     // Check if the slot corresponds to the item type and if the index matches
-                     if (this.player.equipment[slotName] === index) {
-                         // Basic type check (can be refined if slot names != item types)
-                         if ((slotName === 'weapon' && item.type === 'weapon') ||
-                             (slotName !== 'weapon' && item.type === 'armor') || // Simple check for armor slots
-                             (slotName === 'ring' && item.type === 'ring')) {
-                                isEquipped = true;
-                                equippedSlotName = slotName;
-                                break;
-                         }
-                     }
-                }
-
-                if (isEquipped) {
-                    this.game.handleUnequipItem(index, true); // Unequip silently
-                    this.game.addLog(`The slime forces you to unequip your ${item.name}!`);
-                    // Reset attack timer ONLY if it was the weapon
-                    if (equippedSlotName === 'weapon') {
-                        this.player.attackTimer = this.player.getAttackSpeed();
-                        this.game.addLog(`Your attack is interrupted!`);
-                        equippedWeaponSlimed = true; // Flag that weapon was slimed
-                    }
-                }
-            }
-        });
-
-        // Update inventory UI & show splat animation once
-        this.ui.renderInventory();
-        this.ui.createDamageSplat('.player-side', 'Slime!', 'slime');
-        const playerSideElement = document.querySelector('.player-side');
-        if (playerSideElement) {
-            playerSideElement.classList.add('slimed-hit-animation');
-            setTimeout(() => {
-                playerSideElement.classList.remove('slimed-hit-animation');
-            }, 1000);
-        }
     }
 }

@@ -31,15 +31,15 @@ const EVENTS_DATA = {
     'treasure_room': {
         weight: 15,
         choiceText: "Treasure Chest",
-        detailsTemplate: "You find a treasure chest.",
+        detailsTemplate: "A plain chest with a little gold, and a locked one that needs Thief's Tools.",
         handler: 'TreasureRoomHandler',
         icon: '🗝️',
         buttonText: 'Enter Room'
     },
     'forge': {
-        weight: 0,
-        choiceText: "Blacksmith Workshop",
-        detailsTemplate: "Visit the Blacksmith Workshop to enhance or combine your gear using various stations.\n\nSome stations may require a Blacksmith Hammer.\n\nEnter the workshop?",
+        weight: 5,
+        choiceText: "Blacksmith",
+        detailsTemplate: "Improve a weapon or a piece of armour, or combine two of the same item into a stronger one.",
         handler: 'ForgeHandler',
         icon: '⚒️',
         buttonText: 'Enter Workshop'
@@ -63,7 +63,7 @@ const EVENTS_DATA = {
     'fishing': {
         weight: 10,
         choiceText: "Go Fishing!",
-        detailsTemplate: "Fish in the stream for food and treasure.",
+        detailsTemplate: "Fish in the stream for food. A Fishing Rod catches more, and sometimes a ring.",
         handler: 'FishingHandler',
         icon: '🎣',
         buttonText: 'Go Fishing'
@@ -71,7 +71,7 @@ const EVENTS_DATA = {
     'relic_room': {
         weight: 10,
         choiceText: "Relic Room",
-        detailsTemplate: "An ancient room pulses with power.",
+        detailsTemplate: "An ancient room pulses with power. Choose one of three relics.",
         handler: 'RelicRoomHandler',
         icon: '💎',
         buttonText: 'Claim Relic'

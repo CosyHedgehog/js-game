@@ -2,19 +2,26 @@ class UI {
     constructor() {
         this.cache = new CacheManager(this);
         this.tooltipManager = new TooltipManager(this);
-        this.eventsUI = new EventsUI(this);
+        this.mapUI = new MapUI(this);
+        this.pickUI = new PickUI(this);
+        this.upgradeUI = new UpgradeUI(this);
+        this.storeUI = new StoreUI(this);
+        this.resultUI = new ResultUI(this);
         this.inventoryUI = new InventoryUI(this);
         this.equipmentUI = new EquipmentUI(this);
         this.statsUI = new StatsUI(this);
         this.combatUI = new CombatUI(this);
         this.areaUI = new AreaUI(this);
-        this.bossUI = new BossUI(this);
         this.splatUI = new SplatUI(this);
         this.roundUI = new RoundUI(this);
         this.EndUI = new EndUI(this);
         this.animationUI = new AnimationUI(this);
         this.startingUI = new Starting(this);
         this.relicsUI = new RelicsUI(this);
+        this.stage = new StageUI(this);
+        this.itemSheet = new ItemSheetUI(this);
+        this.panels = new PanelsUI(this);
+        this.quickBar = new QuickBarUI(this);
     }
 
     renderAll() {
@@ -29,29 +36,54 @@ class UI {
     renderStarting(game) { this.startingUI.render(game); }
     renderLoot(lootItems, goldAmount) { this.lootUI.render(lootItems, goldAmount); }
     renderRound(currentRound, maxRounds) { this.roundUI.render(currentRound, maxRounds); }
-    renderArea(areaName) { this.areaUI.render(areaName); }
-    renderInventory() { this.inventoryUI.render(); }
-    renderEquipment() { this.equipmentUI.render(); }
+    renderArea(areaName) { this.panels.close(); this.areaUI.render(areaName); }
+    renderInventory() {
+        this.upgradeUI.refresh();
+        this.storeUI.refresh();
+        this.inventoryUI.render();
+        this.panels.renderBagCount(this.game.player.inventory);
+        this.itemSheet.refresh();
+        if (this.game.state === 'combat') this.quickBar.update();
+    }
+    renderEquipment() {
+        this.equipmentUI.render();
+        this.stage.dress(this.game.player);
+        this.mapUI.dress();
+    }
     updatePlayerStats() { this.statsUI.render(); this.renderRelics(); }
     renderRelics() { this.relicsUI.render(); }
-    renderCombat(player, enemy) { this.combatUI.render(player, enemy); }
-    renderBossEncounter(bossData, bossId) { this.bossUI.render(bossData, bossId); }
+    renderCombat(player, enemy) { this.panels.close(); this.combatUI.render(player, enemy); }
     updateCombatTimers(playerTimer, enemyTimer, playerDelay = 0,
         enemyBreathTimer, enemyBreathInterval,
         enemyStunTimer, enemyStunInterval,
-        enemyRegenTimer, enemyRegenInterval, enemySlimeTimer, enemySlimeInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm) { this.combatUI.updateCombatTimers(playerTimer, enemyTimer, playerDelay = 0,
+        enemyRegenTimer, enemyRegenInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm) { this.combatUI.updateCombatTimers(playerTimer, enemyTimer, playerDelay,
             enemyBreathTimer, enemyBreathInterval,
             enemyStunTimer, enemyStunInterval,
-            enemyRegenTimer, enemyRegenInterval, enemySlimeTimer, enemySlimeInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm); }
+            enemyRegenTimer, enemyRegenInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm); }
     updateCombatStats(player, enemy) { this.combatUI.updateCombatStats(player, enemy); }
     updateCombatantHealth(who, current, max, damage = 0, blocked = 0, isHeal = false, fullBlock = false) { this.combatUI.updateCombatantHealth(who, current, max, damage, blocked, isHeal, fullBlock); }
+    showCoatHit(soaked) { this.splatUI.render('.enemy-side', `Coat -${soaked}`, 'coat'); this.stage.hit('enemy'); }
     createDamageSplat(selector, amount, type = 'damage', blocked = 0, fullBlock = false) { this.splatUI.render(selector, amount, type, blocked, fullBlock); }
-    renderChoices(choices) { this.eventsUI.render(choices); }
+    renderPick(choice) { this.panels.close(); this.pickUI.render(choice); }
+    renderUpgrade(station) { this.panels.close(); this.upgradeUI.render(station); }
+    renderStore(store) { this.panels.close(); this.storeUI.render(store); }
+    renderResult(result) { this.panels.close(); this.resultUI.render(result); }
+    renderMap(map) { this.panels.close(); this.mapUI.render(map); }
     showTooltip(text, tooltipElement, event) { this.tooltipManager.showTooltip(text, tooltipElement, event);}
     hideTooltip(tooltipElement) { this.tooltipManager.hideTooltip(tooltipElement); }
     addStatTooltipListeners() { this.tooltipManager.addStatTooltipListeners(); }
     showEndScreen(win) { this.EndUI.render(win); }
     playPlayerAnimation(animationClass, duration) { this.animationUI.playPlayerAnimation(animationClass, duration); }
+
+    getItemSprite(item) {
+        let svg = window.itemSprites?.[item.baseId || item.id];
+        if (!svg) return '';
+        for (const effect of ['Sharpened', 'Honed', 'Reinforced', 'Fortified', 'Forged']) {
+            const overlay = window.spriteEffects?.[effect.toLowerCase()];
+            if (item[`is${effect}`] && overlay) svg = svg.replace('</svg>', `${overlay}</svg>`);
+        }
+        return svg;
+    }
 
     formatItemDescription(item) {
         if (!item) return '';
@@ -71,7 +103,7 @@ class UI {
                 desc = `${replacement}<br>${desc}`;
             }
         }
-        return desc.replace(/\n/g, '<br>');
+        return Icons.inline(desc.replace(/\n/g, '<br>'));
     }
 
     triggerEnemyFormSwitchAnimation(newForm) {
