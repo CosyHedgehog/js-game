@@ -4,7 +4,7 @@ class Fishing {
     FISH_CHANCE_SMALL = 0.40; // 40%
     FISH_CHANCE_MEDIUM = 0.40; // 40%
     FISH_CHANCE_LARGE = 0.20; // 20%
-    BARE_HANDS_RANGE = [2, 3]; // Fish caught without a rod: small or medium, and never a ring
+    BARE_HANDS_RANGE = [3, 4]; // Fish caught without a rod: small or medium, and never a ring
     // Note: Ensure these add up to 1.00 (or close enough due to floating point)
     // --- End Configuration ---
 
@@ -31,7 +31,7 @@ class Fishing {
         moderate: {
             name: 'Rushing Stream',
             description: 'Battle the current in this fast-flowing stream.',
-            fishRange: [3, 5],
+            fishRange: [4, 7],
             ringChance: 0.10,
             requiresRod: true
         },
@@ -176,34 +176,49 @@ class Fishing {
         });
     }
 
+    /** The hero reels in a fish, or wades in and grabs one if they have no rod. The timings are in css/theme.css. */
     showFishingAnimation(areaKey) {
         const { player } = this.game;
-        const hasRod = player.inventory.some(item => item?.id === 'fishing_rod');
+        const hasRod = player.hasItem('fishing_rod');
         const hero = HeroArt.draw({ ...HeroArt.gearOf(player), weapon: null, shield: null });
-        const wave = (y, colour) => `<path class="fishing-wave" d="M-40 ${y}q15-9 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V60H-40Z" fill="${colour}"/>`;
+        const wave = (y, colour) => `<path class="fishing-wave" d="M-130 ${y}q15-9 30 0${'t30 0'.repeat(13)}V60H-130Z" fill="${colour}"/>`;
+        // Both face left, with the nose at 0,0.
+        const fish = '<path class="o" d="M0 0Q18-18 36-4L48-13 46 9 36 1Q18 13 0 0Z" fill="#7cc4f2"/><circle cx="10" cy="-3" r="2.200" fill="#1f1710"/>';
+        const ring = '<ellipse rx="26" ry="6" fill="none" stroke="#7cc7d9" stroke-width="2.500"/>';
+        const splash = (x, name) => `<g class="fishing-splash ${name}" transform="translate(${x} 16)">${ring}${
+            [[-34, -30, 5], [-18, -50, 4], [-4, -36, 6], [12, -56, 4], [24, -38, 5], [38, -24, 4]].map(([dx, dy, r]) =>
+                `<circle style="--dx:${dx}px;--dy:${dy}px" r="${r}" fill="#bfe6f2"/>`).join('')}</g>`;
+        const bank = '<path class="o" d="M-90 0H34Q48 6 44 60H-90Z" fill="#4f8f6b"/>';
+
+        const withRod = `
+            ${wave(4, '#2f6f9e')}${bank}
+            <g class="fishing-rod">
+                <path d="M26-66L128-168" stroke="#140f1c" stroke-width="9" stroke-linecap="round"/>
+                <path d="M26-66L128-168" stroke="#b97d47" stroke-width="4" stroke-linecap="round"/>
+                <path d="M128-168Q168-120 172 2" fill="none" stroke="#dfe9f5" stroke-width="2"/>
+                <g class="fishing-hooked" transform="translate(172 2) rotate(80)"><g class="fishing-wriggle">${fish}</g></g>
+            </g>
+            ${hero}
+            <g class="fishing-bite"><g class="fishing-float"><g transform="translate(172 12)">${ring}</g><circle class="o" cx="172" cy="5" r="8" fill="#d8434b"/></g></g>
+            ${wave(20, '#4c9ed0')}${splash(172, 'is-bite')}`;
+        const byHand = `
+            ${wave(4, '#2f6f9e')}${bank}
+            <g transform="translate(74 58)"><g class="fishing-grab">
+                <g class="fishing-held" transform="translate(40 -66) rotate(-35)"><g class="fishing-wriggle">${fish}</g></g>
+                ${hero}
+            </g></g>
+            <g transform="translate(122 14)"><g class="fishing-prey">${fish}</g></g>
+            ${wave(20, '#4c9ed0')}${splash(132, 'is-miss')}${splash(132, 'is-catch')}`;
+
         this.ui.clearMainArea();
         const area = document.createElement('div');
         area.id = 'fishing-scene';
         area.innerHTML = `
             <h3>Fishing</h3>
-            <svg viewBox="-80 -200 340 250" aria-hidden="true">
-                ${wave(4, '#2f6f9e')}
-                <path class="o" d="M-90 0H34Q48 6 44 60H-90Z" fill="#4f8f6b"/>
-                ${hasRod ? `<g class="fishing-rod">
-                    <path d="M26-66L128-168" stroke="#140f1c" stroke-width="9" stroke-linecap="round"/>
-                    <path d="M26-66L128-168" stroke="#b97d47" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M128-168Q168-120 172 2" fill="none" stroke="#dfe9f5" stroke-width="2"/>
-                </g>` : ''}
-                ${hero}
-                <g class="fishing-float">
-                    <ellipse cx="172" cy="12" rx="26" ry="6" fill="none" stroke="#7cc7d9" stroke-width="2.5"/>
-                    ${hasRod ? '<circle class="o" cx="172" cy="5" r="8" fill="#d8434b"/>' : '<path class="o" d="M150 4Q168-14 186 0L198-9 196 11 186 5Q168 15 150 4Z" fill="#4c9ed0"/>'}
-                </g>
-                ${wave(20, '#4c9ed0')}
-            </svg>
-            <p class="ui-description">${hasRod ? 'You cast your line…' : 'You have no rod, so you use your hands…'}</p>`;
+            <svg viewBox="${hasRod ? '-80 -200 340 250' : '-40 -140 258 190'}" aria-hidden="true">${hasRod ? withRod : byHand}</svg>
+            <p class="ui-description">${hasRod ? 'You cast your line…' : 'You have no rod, so you wade in and use your hands…'}</p>`;
         this.ui.mainContent.appendChild(area);
-        setTimeout(() => { if (area.isConnected) this.startFishing(areaKey); }, 1600);
+        setTimeout(() => { if (area.isConnected) this.startFishing(areaKey); }, 2700);
     }
 
     // Helper function to get a random ring based on the area

@@ -93,7 +93,8 @@ class WeaponMerchant {
         this.ui.renderStore({
             title: 'Weapon Merchant',
             text: `Everything is ${this.currentDiscountPercent}% off today.`,
-            picture: Icons.event('weapon_merchant'),
+            place: 'merchant',
+            lines: { hello: 'Need a weapon?', sold: 'Good choice!', free: 'It’s yours!' },
             stock: offeredItems.map(item => ({ item, price: item.buyPrice, oldPrice: item.originalPrice }))
         });
     }

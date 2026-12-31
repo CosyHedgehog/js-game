@@ -8,6 +8,7 @@ class Blacksmith {
     get mode() {
         return {
             name: 'Combine',
+            work: 'hammer',
             hint: 'Turn two of the same item into one stronger item.',
             empty: 'You need two of the same weapon or armour to combine.',
             choices: () => this.findPairs(),
@@ -40,6 +41,7 @@ class Blacksmith {
         ];
         return {
             name: 'Combine',
+            kind: 'combine',
             done: 'Combined',
             picture: Icons.event('forge'),
             changes: changes.filter(([, before, after]) => before !== after),

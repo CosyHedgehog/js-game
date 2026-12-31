@@ -113,7 +113,8 @@ class Alchemist {
         this.ui.renderStore({
             title: 'Alchemist',
             text: 'Take one potion for free. The rest are for sale.',
-            picture: Icons.event('alchemist'),
+            place: 'alchemist',
+            lines: { hello: 'Thirsty?', sold: 'Drink up!', free: 'On the house!' },
             stock: availableItems.map(item => ({ item, price: item.buyPrice, oldPrice: item.isFree ? item.originalPrice : '' }))
         });
     }

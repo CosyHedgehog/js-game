@@ -11,6 +11,9 @@ class Loot {
         const { lootArea } = this.ui;
         const { player } = this.game;
         const isFull = player.findFreeInventorySlot() === -1;
+        const needsRoom = (item) => item.type !== 'relic';
+        const itemsLeft = loot.items.filter(item => !item.looted);
+        const canTakeItem = itemsLeft.some(item => !isFull || !needsRoom(item));
         const rows = [];
         if (loot.goldFound > 0) {
             const isTaken = loot.gold <= 0;
@@ -19,16 +22,15 @@ class Loot {
             }));
         }
         loot.items.forEach((item, index) => rows.push(ItemRow.html(this.ui, item, {
-            isDone: item.looted, button: { key: index, label: item.looted ? 'Taken' : 'Take', disabled: item.looted || isFull }
+            isDone: item.looted, button: { key: index, label: item.looted ? 'Taken' : 'Take', disabled: item.looted || (isFull && needsRoom(item)) }
         })));
-        const itemsLeft = loot.items.some(item => !item.looted);
 
         lootArea.innerHTML = `
             <h3>${loot.title}</h3>
-            ${isFull && itemsLeft ? '<p class="ui-description">Your bag is full. Use or destroy something to make room.</p>' : ''}
+            ${isFull && itemsLeft.some(needsRoom) ? '<p class="ui-description">Your bag is full. Use or destroy something to make room.</p>' : ''}
             <div class="item-rows">${rows.join('') || '<p class="upgrade-note">Nothing here this time.</p>'}</div>
             <div class="loot-buttons">
-                ${rows.length ? `<button id="loot-take-all-button" ${loot.gold > 0 || (itemsLeft && !isFull) ? '' : 'disabled'}>Take all</button>` : ''}
+                ${rows.length ? `<button id="loot-take-all-button" ${loot.gold > 0 || canTakeItem ? '' : 'disabled'}>Take all</button>` : ''}
                 <button id="loot-continue-button">Continue</button>
             </div>`;
 

@@ -96,7 +96,6 @@ class StatsUI {
             attackTooltip = attackTooltip + `<br>Boosted by +${tempAttackBonus} <br> (until combat ends).`;
         }
         // Add shrine contribution to tooltip if applicable
-        if (player.levelBonus.attack > 0) attackTooltip += `<br>+${player.levelBonus.attack} from levels`;
         if (player.shrineAttackIncrease > 0) {
              attackTooltip += `<br>+${player.shrineAttackIncrease} from shrine`;
         }
@@ -134,17 +133,13 @@ class StatsUI {
             defenseTooltip = defenseTooltip + `<br>Boosted by +${tempDefenseBonus} <br> (until combat ends).`;
         }
         // Add shrine contribution to tooltip if applicable
-        if (player.levelBonus.defense > 0) defenseTooltip += `<br>+${player.levelBonus.defense} from levels`;
         if (player.shrineDefenseIncrease > 0) {
             defenseTooltip += `<br>+${player.shrineDefenseIncrease} from shrine`;
         }
         if (this.ui.statDefense) this.ui.statDefense.innerHTML = defenseText;
         if (this.ui.statDefenseElement) this.ui.statDefenseElement.dataset.tooltipText = defenseTooltip;
 
-        const baseSpeed = player.equipment.weapon !== null ? (this.ui.game.player.inventory[player.equipment.weapon]?.speed ?? player.defaultAttackSpeed) : player.defaultAttackSpeed;
-        const ringReduction = player.equipment.ring !== null ? (this.ui.game.player.inventory[player.equipment.ring]?.stats?.speedBonus ?? 0) : 0;
-        let shrineReduction = player.shrineSpeedReduction;
-        let finalSpeed = Math.max(0.5, baseSpeed - player.tempSpeedReduction - ringReduction - shrineReduction);
+        const finalSpeed = player.getAttackSpeed();
         let speedText = `${finalSpeed.toFixed(1)}s`;
         let speedTooltip = "Time between your attacks <br> (lower is faster, minimum 0.5s).";
         if (player.tempSpeedReduction > 0) {
@@ -152,7 +147,6 @@ class StatsUI {
             speedTooltip = `Time between your attacks <br> (lower is faster, minimum 0.5s).<br>Boosted by -${player.tempSpeedReduction.toFixed(1)}s <br> (until combat ends).`;
         }
          // Add shrine contribution to tooltip if applicable
-        if (player.levelBonus.speed > 0) speedTooltip += `<br>-${player.levelBonus.speed.toFixed(1)}s from levels`;
         if (player.shrineSpeedReduction > 0) {
             speedTooltip += `<br>-${player.shrineSpeedReduction.toFixed(1)}s from shrine`;
         }

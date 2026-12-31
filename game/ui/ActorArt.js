@@ -73,10 +73,10 @@ const ActorArt = {
 
     /** Scenery colours for each area. */
     areas: {
-        spider_cave: { sky: '#241d38', moon: 'none', far: '#352b52', near: '#221a33', ground: '#40364f' },
-        wolf_den: { sky: '#2a2140', moon: '#e9dfc4', far: '#3a2d55', near: '#241b36', ground: '#4a3b4f' },
+        spider_cave: { sky: '#5d4a39', moon: 'none', far: '#7a624a', near: '#48382a', ground: '#8a6c4c' },
+        wolf_den: { sky: '#41525a', moon: '#f1e3bd', far: '#5b6f72', near: '#36463f', ground: '#75603f' },
         blighted_swamp: { sky: '#1f3036', moon: '#b9cf8f', far: '#2b4545', near: '#1a2c2e', ground: '#3f4a34' },
-        grizzly_hills: { sky: '#3a3350', moon: '#f0c98a', far: '#574a5c', near: '#35293a', ground: '#5a4638' },
+        grizzly_hills: { sky: '#6b5a48', moon: '#f5cf8c', far: '#8a6d4d', near: '#4e3c2a', ground: '#7a5a3a' },
         giants_pass: { sky: '#2b3b55', moon: '#dfe9ee', far: '#4a5f7c', near: '#2b3850', ground: '#5c6474' },
         twisted_forest: { sky: '#1d2f33', moon: '#cfdca6', far: '#28463f', near: '#172925', ground: '#3b3f2c' },
         dragon_peak: { sky: '#3b1a2a', moon: '#f08a4b', far: '#5a2532', near: '#2c131f', ground: '#4d2f33' }

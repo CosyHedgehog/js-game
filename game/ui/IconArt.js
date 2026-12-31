@@ -1,5 +1,5 @@
 /**
- * Pictures for events, relics and stats, in the same style as the items in data/items/sprites.js.
+ * Pictures for events, relics, talents and stats, in the same style as the items in data/items/sprites.js.
  * To add one, add an entry using the id from data/events_data.js or data/relics.js.
  * Anything without a drawing falls back to the emoji in its data file.
  */
@@ -58,8 +58,6 @@ const Icons = (() => {
     };
 
     const relics = {
-        relic_starting: shape('M16 12Q16 3 24 3Q32 3 32 12', 'none') + shape('M8 21Q8 9 24 9Q40 9 40 21V42Q24 47 8 42Z', '#4f8f6b') + shape('M8 20Q24 30 40 20V26Q24 36 8 26Z', '#35694d') +
-            shape('M14 31H34V42Q24 44 14 42Z', '#6fae88') + shape('M21 23H27V32H21Z', BRASS),
         relic_sword_atk: shape('M4 34L30 20L44 26L42 36L17 46L5 41Z', '#8b829b') + flat('M6 35L30 22L41.500 26.700L17 38Z', '#b8b0c6') +
             `<g transform="translate(22 19) rotate(70) scale(.85) translate(-24 -24)">${uprightSword}</g>` + line('M40 8L43 5M44 14H47M34 6V2', '#ffd65a', 2.500),
         relic_hammer_atk: tilt(shape('M20.500 16H27.500V48H20.500Z', GRIP) + shape('M6 3H42V20H6Z', WOOD) + flat('M7.200 14H40.800V18.800H7.200Z', '#8f5f35') + shape('M10 3H15V20H10ZM33 3H38V20H33Z', IRON), 0.930),
@@ -95,6 +93,21 @@ const Icons = (() => {
         relic_boss_xp_bonus: shape('M10 7H38V41H10Z', BONE) + shape('M6 3H42V10H6ZM6 38H42V45H6Z', '#d9b27c') + symbol('star', 24, 19, 0.950, '#a86be0') + line('M16 29H32M18 34H30', '#8f6f4a', 2)
     };
 
+    const talents = {
+        opening_strike: flat('M35 0L37 8L45 5L41 12L48 15L40 18L42 26L35 21L30 27L29 18L21 17L28 12L24 5L32 8Z', '#ffd65a') + tilt(uprightSword, 1.05),
+        find_the_gap: shape('M8 7Q24 1 40 7Q42 32 24 45Q6 32 8 7Z', IRON) + shape('M27 3L20 17L28 23L21 44L25 45Q42 32 40 7Q34 4 27 3Z', IRON_DARK) + line('M27 3L20 17L28 23L22 43', '#ffd65a', 3.5),
+        press_on: shape('M4 9H15L27 24L15 39H4L15 24Z', BRASS) + shape('M21 9H32L44 24L32 39H21L32 24Z', '#ffd65a'),
+        finish_them: shape(bigHeart, '#8f2f3a') + flat('M8 10Q4 15 7 23Q9 12 17 9Q12 7 8 10Z', RED) + shape('M29 3L12 26H22L17 46L37 20H27Z', '#ffd65a'),
+        brace: shape('M7 6Q24 0 41 6Q43 32 24 46Q5 32 7 6Z', STEEL) + flat('M24 4Q33 4 39 7.500Q40 30 24 43.500Z', STEEL_DARK) + shape('M21 10H27V20H36V26H27V37H21V26H12V20H21Z', BRASS),
+        counter: shape('M4 10Q15 5 26 10Q28 30 15 41Q2 30 4 10Z', '#6fb6e8') + flat('M15 9Q21 9 24 11.500Q25 28 15 38Z', '#4c8fa0') + line('M44 12Q28 17 29 26Q31 34 40 34', INK, 8) + line('M44 12Q28 17 29 26Q31 34 40 34', RED, 3.5) + shape('M38 27L47 34L38 42Z', RED),
+        thick_skin: shape('M38 26Q46 22 46 30Q45 36 37 35Z', '#8fae6b') + dot(42.5, 28, 0.8, INK) + shape('M8 33H16V42H8ZM28 33H36V42H28Z', '#8fae6b') + shape('M3 35Q4 10 22 10Q40 10 41 35Z', '#6f8f3a') + line('M15 35L18 22H27L30 35M18 22L12 15M27 22L32 15', '#3f5a24', 2.5),
+        last_stand: shape('M4 45Q12 34 24 34Q36 34 44 45Z', '#7a5a3a') + line('M18 40V4', INK, 7) + line('M18 40V4', WOOD, 3) + shape('M20 5Q29 1 43 7L36 14L43 22Q29 17 20 22Z', RED) + dot(18, 4, 3, BRASS),
+        forager: line('M9 24Q10 4 24 4Q38 4 39 24', INK, 7) + line('M9 24Q10 4 24 4Q38 4 39 24', WOOD, 3) + dot(16, 21, 7, RED) + dot(31, 21, 7, '#8fbf4f') + dot(24, 17, 7, '#ef8a3a') + shape('M4 23H44L39 44H9Z', WOOD) + line('M7 31H41M9 38H39M17 24L19 43M31 24L29 43', GRIP, 2),
+        strong_brew: shape('M18 4H30V9H28V18L41 38Q43 45 35 45H13Q5 45 7 38L20 18V9H18Z', '#dcebf0') + flat('M16 27H32L39 38.500Q40 43 35 43H13Q8 43 9 38.500Z', RED) + shape('M24 24L33 33H27.500V40H20.500V33H15Z', '#ffd65a'),
+        careful_hands: tilt(shape('M21 16H27V47H21Z', GRIP) + shape('M12 5H36V17H12Z', IRON) + flat('M13.500 13H34.500V16H13.500Z', IRON_DARK), 0.95) + `<g transform="translate(48 0) scale(-1 1)">${line('M10 38L33 15', INK, 8) + line('M10 38L33 15', BRASS, 4) + line('M15 33L20 38M21 27L25 31', BRASS, 4) + dot(35, 12, 7.5, BRASS) + dot(35, 12, 2.500, GRIP)}</g>`,
+        feast: `<ellipse cx="24" cy="38" rx="22" ry="7" fill="${BONE}"/>` + shape('M33 21L42 11Q40 5 45 6Q49 9 44 13L36 25Z', BONE) + shape('M5 32Q3 14 20 12Q36 11 38 25Q37 37 21 37Q8 38 5 32Z', '#a5623a') + flat('M9 26Q10 17 19 15.500Q15 20 13 27Z', '#d98a55') + line('M14 6Q11 3 14 0M23 6Q20 3 23 0', BONE, 2)
+    };
+
     const STATS = {
         attack: ['sword', '#e6eef5', 45], defense: ['shield', '#6fb6e8'], speed: ['bolt', '#ffd65a'], health: ['heart', '#ee5a62'], xp: ['star', '#b48cf0']
     };
@@ -110,6 +123,7 @@ const Icons = (() => {
 
     return {
         events, relics,
+        talent: (id) => svg(talents[id]),
         event: (id) => events[id] ? svg(events[id]) : (EVENTS_DATA[id]?.icon || '❔'),
         relic: (relic) => relics[relic.id] ? svg(relics[relic.id]) : (relic.emoji || '❔'),
         stat: (name) => stats[name],

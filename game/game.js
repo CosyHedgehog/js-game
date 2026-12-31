@@ -84,15 +84,17 @@ class Game {
         this.player.equipItem(0);
         this.player.equipItem(3);
         this.player.gold = 0;
-        
-        // Give starting relic
-        this.player.addRelic(RELICS['relic_starting']);
+                this.player.levelUpsToSpend = 1; // Every run starts with a talent.
 
-        this.state = 'area_transition';
-        this.ui.renderArea(AREA_CONFIG[0].areas[this.currentArea].name);
         this.ui.gameScreen?.classList.remove('hidden');
         this.ui.renderAll();
-        this.addLog("Game started with your chosen equipment and a relic.");
+        this.addLog("Your adventure begins. Choose your first talent.");
+        this.showLevelUp();
+    }
+
+    enterFirstArea() {
+        this.state = 'area_transition';
+        this.ui.renderArea(AREA_CONFIG[0].areas[this.currentArea].name);
     }
 
     devMode() {
@@ -106,9 +108,6 @@ class Game {
         this.player.baseAttack = 0;
         this.player.baseDefense = 0;
         
-        this.player.addRelic(RELICS['relic_starting']);
-
-
         this.player.addItem(this.createItem('wooden_sword'));
         this.player.addItem(this.createItem('wooden_sword'));
         this.player.addItem(this.createItem('wooden_shield'));
@@ -217,14 +216,14 @@ class Game {
         if (this.state === 'win' || this.state === 'game_over') return;
         
         // Add 1 XP for completing a node
-        // IF we came from combat (looting state), the total XP (kill + completion) was already added.
+        // IF we came from a loot screen, it was already added: by the fight, or by continueLoot.
         if (this.state !== 'looting') {
             this.player.gainXp(1);
         }
         this.continueJourney();
     }
 
-    /** Offers a reward for each new level, then goes on to the next round or area. */
+    /** Shows the talent tree for each new level, then goes on to the next round or area. */
     continueJourney() {
         if (this.player.levelUpsToSpend > 0) {
             this.showLevelUp();
@@ -277,45 +276,26 @@ class Game {
         this.beginRound();
     }
 
+    /** Lets the player spend a talent point: one at the start of a run, and one for each new level. */
     showLevelUp() {
         const { player } = this;
+        if (!player.levelUpsToSpend) return this.continueJourney();
         const level = player.level - player.levelUpsToSpend + 1;
+        const isStart = level === 1;
+        const goOn = () => isStart ? this.enterFirstArea() : this.continueJourney();
         const unlocksGear = Object.values(ITEMS).some(item => item.levelRequirement === level);
-        const modes = [new Sharpen(this, this.ui).mode, new Armoury(this, this.ui).mode];
-        const canUpgrade = modes.some(mode => mode.choices().some(choice => mode.options(choice).some(option => !option.blocked)));
-        const finish = (reward, index) => {
-            player.levelPicks[level] = index;
-            player.levelUpsToSpend--;
-            this.addLog(`Level ${level} reward: ${LevelRewards.describe(reward)}.`);
-            this.continueJourney();
-        };
 
         this.state = 'level_up';
-        this.ui.renderPick({
-            title: `Level ${level}!`,
-            text: `Pick a reward.${unlocksGear ? ` You can also wear level ${level} gear now.` : ''}`,
-            options: LEVEL_REWARDS[level].map((reward, index) => ({
-                name: LEVEL_PATHS[index].name,
-                picture: LEVEL_PATHS[index].picture(),
-                description: LevelRewards.describe(reward),
-                blocked: reward.upgrades && !canUpgrade && 'You have nothing left to upgrade',
-                reward,
-                index
-            })),
-            footer: LevelRewards.table(level, player.levelPicks),
-            onPick: ({ reward, index }) => {
-                if (!reward.upgrades) {
-                    LevelRewards.give(reward, player);
-                    finish(reward, index);
-                    return;
-                }
-                this.ui.renderUpgrade({
-                    title: 'Free upgrade',
-                    modes,
-                    upgrades: reward.upgrades,
-                    onBack: () => this.showLevelUp(),
-                    onDone: () => finish(reward, index)
-                });
+        this.ui.renderTalents({
+            title: isStart ? 'Choose your first talent' : `Level ${level}!`,
+            text: isStart ? 'You start with <b>1 talent point</b>, and earn another at every level.' : `<b>1 talent point</b> to spend, and you gained +${LEVEL_UP_HEALTH} max health.${unlocksGear ? ` You can also wear level ${level} gear now.` : ''}`,
+            onLearn: (talent) => {
+                player.levelUpsToSpend--;
+                if (!talent) return goOn();
+                player.talents.add(talent.id);
+                this.addLog(`<span style="color: #ecc26a; font-weight: bold;">Learned ${talent.name}.</span> ${talent.description}`);
+                this.ui.renderAll();
+                this.ui.talentUI.celebrate(goOn);
             }
         });
     }
@@ -355,7 +335,7 @@ class Game {
             const itemsToLoot = this.pendingLoot.items.filter(item => !item.looted);
             for (let i = 0; i < itemsToLoot.length; i++) {
                 const item = itemsToLoot[i];
-                if (this.player.addItem(item)) {
+                if (this.takeLootItem(item)) {
                     item.looted = true; // Mark item as collected in the original pendingLoot array
                     itemsTaken++;
                     this.addLog(`Picked up ${item.name}.`);
@@ -558,13 +538,21 @@ class Game {
         }
     }
 
-    /** Takes a tool out of the bag after its one use. */
+    /** Uses up a tool. Returns true if it broke, which is always unless the Careful Hands talent saves it. */
     breakTool(id) {
         const index = this.player.inventory.findIndex(item => item?.id === id);
-        const tool = this.player.removeItem(index);
-        if (!tool) return;
+        const tool = this.player.inventory[index];
+        if (!tool) return false;
+        if (this.player.willSurviveUse(tool)) {
+            tool.isWorn = true;
+            this.addLog(`<span style="color: #ecc26a; font-weight: bold;">Careful Hands!</span> Your ${tool.name} will last for one more use.`);
+            this.ui.renderInventory();
+            return false;
+        }
+        this.player.removeItem(index);
         this.addLog(`Your ${tool.name} broke.`);
         this.ui.renderInventory();
+        return true;
     }
 
     handleDestroyItem(inventoryIndex) {
@@ -656,6 +644,11 @@ class Game {
         }
     }
 
+    /** Relics are worn at once and take no room in the bag. */
+    takeLootItem(item) {
+        return item.type === 'relic' ? this.player.addRelic(item) : this.player.addItem(item);
+    }
+
     handleIndividualLoot(type, index) {
         if (!this.pendingLoot) return;
 
@@ -672,7 +665,7 @@ class Game {
             const item = this.pendingLoot.items[index];
             if (item && !item.looted) {
                 itemName = item.name;
-                if (this.player.addItem(item)) {
+                if (this.takeLootItem(item)) {
                     item.looted = true;
                     this.addLog(`Picked up ${itemName}.`);
                     itemTaken = true;
@@ -706,6 +699,9 @@ class Game {
     }
 
     continueLoot() {
+        // A relic is never left behind.
+        this.pendingLoot?.items.filter(item => item.type === 'relic' && !item.looted).forEach(relic => this.takeLootItem(relic));
+        this.ui.renderRelics();
         this.pendingLoot = null;
 
         const defeatedName = this.lastDefeatedEnemyName;
@@ -716,6 +712,8 @@ class Game {
         if (isBossDefeated) {
             this.endGame(true);
         } else {
+            // A fight has already given its XP. Chests and fishing give theirs here.
+            if (!defeatedName) this.player.gainXp(1);
             this.proceedToNextRound();
         }
     }

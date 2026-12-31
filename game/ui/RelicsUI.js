@@ -1,3 +1,4 @@
+/** The Modifiers panel: everything that changes how the hero fights, which is the talents they learned and the relics they found. */
 class RelicsUI {
     constructor(ui) {
         this.ui = ui;
@@ -10,21 +11,26 @@ class RelicsUI {
         const player = this.ui.game.player;
         this.container.innerHTML = '';
         
-        if (player.relics.length === 0) {
+        const talents = Talents.all.filter(({ id }) => player.hasTalent(id))
+            .map(({ id, name, description, branch }) => ({ name, description, picture: Icons.talent(id), kind: `${branch.name} talent`, colour: branch.colour }));
+        const relics = player.relics.map(relic => ({ name: relic.name, description: relic.description, picture: Icons.relic(relic), kind: 'Relic' }));
+
+        if (!talents.length && !relics.length) {
             this.container.classList.add('hidden');
             return;
         }
         
         this.container.classList.remove('hidden');
         
-        player.relics.forEach(relic => {
+        [...talents, ...relics].forEach(({ name, description, picture, kind, colour }) => {
             const relicElement = document.createElement('div');
-            relicElement.className = 'relic-icon';
+            relicElement.className = `relic-icon ${colour ? 'is-talent' : ''}`;
+            if (colour) relicElement.style.setProperty('--shade', colour);
             relicElement.innerHTML = `
-                <span class="relic-emoji">${Icons.relic(relic)}</span>
-                <span class="relic-text"><b>${relic.name}</b>${relic.description}</span>`;
+                <span class="relic-emoji">${picture}</span>
+                <span class="relic-text"><b>${name}</b>${description}<small>${kind}</small></span>`;
             
-            const tooltipText = `<b>${relic.name}</b><br>${relic.description}`;
+            const tooltipText = `<b>${name}</b> (${kind})<br>${description}`;
             
             relicElement.addEventListener('mouseenter', (e) => {
                 if (PanelsUI.isNarrow()) return; // The name and description are already on show there.

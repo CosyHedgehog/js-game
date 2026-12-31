@@ -10,7 +10,8 @@ class Shop {
         this.ui.renderStore({
             title: 'Shop',
             text: 'Have a look around.',
-            picture: Icons.event('shop'),
+            place: 'shop',
+            lines: { hello: 'Welcome!', sold: 'Thank you!', free: 'It’s yours!', bought: 'I’ll take it!' },
             stock: this.generateShopItems().map(item => ({ item, price: item.buyPrice })),
             canSell: true
         });
@@ -89,26 +90,6 @@ class Shop {
              } else {
                   console.warn(`Failed to create item instance for ID: ${itemId}`);
              }
-        }
-
-        // Add 1 random relic
-        const relicIds = Object.keys(RELICS).filter(id => id !== 'relic_starting' && !this.game.player.hasRelic(id));
-        if (relicIds.length > 0) {
-            const randomRelicId = relicIds[this.game.getRandomInt(0, relicIds.length - 1)];
-            const relicData = RELICS[randomRelicId];
-            const relicItem = {
-                ...relicData,
-                isRelic: true,
-                buyPrice: this.game.getRandomInt(50, 100),
-                type: 'relic'
-            };
-            
-            // Relic: Shops are 20% cheaper
-            if (this.game.player.hasRelic('relic_shop_discount')) {
-                relicItem.buyPrice = Math.floor(relicItem.buyPrice * 0.8);
-            }
-            
-            items.push(relicItem);
         }
 
         return items;

@@ -10,6 +10,7 @@ class Forge {
         game.addLog("You enter a blacksmith's workshop. You can improve one thing.");
         ui.renderUpgrade({
             title: 'Blacksmith',
+            place: 'forge',
             modes: [Sharpen, Armoury, Blacksmith].map(Station => new Station(game, ui).mode)
         });
     }

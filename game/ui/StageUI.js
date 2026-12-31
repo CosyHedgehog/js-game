@@ -11,6 +11,7 @@ class StageUI {
         const scene = document.getElementById('combat-scene');
         if (!scene) return;
         this.running.clear();
+        this.meal = null;
         this.windup = { player: false, enemy: false };
         this.wasAngry = false;
         this.coated = Boolean(enemy.coat);
@@ -97,50 +98,96 @@ class StageUI {
         return '<g class="sparkles">' + '<path class="sparkle" d="M0-9L2.500-2.500L9 0L2.500 2.500L0 9L-2.500 2.500L-9 0L-2.500-2.500Z" stroke="#140f1c" stroke-width="2" opacity="0"/>'.repeat(8) + '</g><g class="meal" opacity="0"></g>';
     }
 
-    /** Eats a few bites or drinks a potion, then sparkles in the colour of what it does. */
-    consume(item) {
-        const front = this.rigs?.player?.querySelector('.meal');
-        if (!front) return;
+    /** Eats or drinks, then sparkles in the colour of what it does. Eating lasts as long as it holds up the next attack. */
+    consume(item, delaySeconds = 0) {
+        if (!this.rigs?.player?.querySelector('.meal')) return;
+        const eating = this.meal?.food;
+        this.stopMeal();
+
+        if (item.isPotion) {
+            // A potion interrupts a meal, which carries on afterwards for whatever is left of the delay.
+            this.showMeal(item, 0.75, () => {
+                const left = this.ui.game.player.pendingActionDelay;
+                if (eating && left > 0.3 && !this.stunned) this.showMeal(eating, left);
+            });
+            if (eating && this.meal) this.meal.food = eating;
+        } else {
+            this.showMeal(item, delaySeconds || 0.75);
+        }
+
         const glow = item.stats?.tempAttack ? '#ff7a6b' : item.stats?.tempDefense ? '#7cc4f2' : item.stats?.tempSpeed ? '#ffe27a' : '#9df08f';
-        const time = 750 / this.speed;
-
-        front.innerHTML = `${this.ui.getItemSprite(item) || ''}<circle class="o" cx="7" cy="13" r="7" fill="#e7b58f"/>`;
-        const picture = front.querySelector('svg');
-        if (picture) Object.entries({ x: -18, y: -18, width: 36, height: 36, style: 'width:36px;height:36px;overflow:visible' }).forEach(([name, value]) => picture.setAttribute(name, value));
-
-        this.animate(front, item.isPotion ? [
-            { opacity: 1, transform: 'translate(44px, -72px)' },
-            { opacity: 1, transform: 'translate(42px, -112px) rotate(-70deg)', offset: 0.35 },
-            { opacity: 1, transform: 'translate(42px, -118px) rotate(-115deg)', offset: 0.85 },
-            { opacity: 0, transform: 'translate(48px, -90px) rotate(-60deg)' }] : [
-            { opacity: 1, transform: 'translate(46px, -72px)' },
-            { opacity: 1, transform: 'translate(32px, -108px)', offset: 0.28 },
-            { opacity: 1, transform: 'translate(42px, -104px) scale(.8)', offset: 0.42 },
-            { opacity: 1, transform: 'translate(31px, -108px) scale(.8)', offset: 0.56 },
-            { opacity: 1, transform: 'translate(40px, -104px) scale(.55)', offset: 0.7 },
-            { opacity: 1, transform: 'translate(29px, -108px) scale(.55)', offset: 0.86 },
-            { opacity: 0, transform: 'translate(28px, -108px) scale(.2)' }], time, { easing: 'linear' });
-        this.animate(this.rigs.player.querySelector('.breathe'), item.isPotion ? [
-            { transform: 'none' },
-            { transform: 'rotate(-7deg)', offset: 0.35 },
-            { transform: 'rotate(-9deg)', offset: 0.85 },
-            { transform: 'none' }] : [
-            { transform: 'none' },
-            { transform: 'rotate(3deg) scale(1.02, .97)', offset: 0.28 },
-            { transform: 'none', offset: 0.42 },
-            { transform: 'rotate(3deg) scale(1.02, .97)', offset: 0.56 },
-            { transform: 'none', offset: 0.7 },
-            { transform: 'rotate(3deg) scale(1.02, .97)', offset: 0.86 },
-            { transform: 'none' }], time);
-
         this.rigs.player.querySelectorAll('.sparkle').forEach((sparkle, index) => {
             sparkle.setAttribute('fill', glow);
             const x = [-44, 38, -26, 48, -50, 16, 34, -12][index], y = [-40, -30, -100, -84, -84, -14, -128, -62][index];
             this.animate(sparkle, [
                 { opacity: 0, transform: `translate(${x}px, ${y + 14}px) scale(.3)` },
                 { opacity: 1, transform: `translate(${x}px, ${y - 6}px) scale(1.25) rotate(45deg)`, offset: 0.4 },
-                { opacity: 0, transform: `translate(${x}px, ${y - 40}px) scale(.5) rotate(120deg)` }], 850 / this.speed, { delay: time * 0.75 + index * 50 / this.speed });
+                { opacity: 0, transform: `translate(${x}px, ${y - 40}px) scale(.5) rotate(120deg)` }], 850 / this.speed, { delay: (560 + index * 50) / this.speed });
         });
+    }
+
+    /** Lifts the food or potion to the hero's mouth for this many seconds of fight time. */
+    showMeal(item, seconds, onDone) {
+        const front = this.rigs.player.querySelector('.meal');
+        front.innerHTML = `${this.ui.getItemSprite(item) || ''}<circle class="o" cx="7" cy="13" r="7" fill="#e7b58f"/>`;
+        const picture = front.querySelector('svg');
+        if (picture) Object.entries({ x: -18, y: -18, width: 36, height: 36, style: 'width:36px;height:36px;overflow:visible' }).forEach(([name, value]) => picture.setAttribute(name, value));
+
+        let hand = [
+            { opacity: 1, transform: 'translate(44px, -72px)' },
+            { opacity: 1, transform: 'translate(42px, -112px) rotate(-70deg)', offset: 0.35 },
+            { opacity: 1, transform: 'translate(42px, -118px) rotate(-115deg)', offset: 0.85 },
+            { opacity: 0, transform: 'translate(48px, -90px) rotate(-60deg)' }];
+        let body = [
+            { transform: 'none' },
+            { transform: 'rotate(-7deg)', offset: 0.35 },
+            { transform: 'rotate(-9deg)', offset: 0.85 },
+            { transform: 'none' }];
+
+        if (!item.isPotion) {
+            // About two bites a second, with the food getting smaller after each one.
+            const bites = Math.max(1, Math.round((seconds - 0.2) / 0.36));
+            const first = Math.min(0.3, 0.2 / seconds);
+            hand = [{ opacity: 1, transform: 'translate(46px, -72px)' }];
+            body = [{ transform: 'none' }];
+            for (let bite = 0; bite < bites; bite++) {
+                const size = 1 - 0.65 * bite / bites, smaller = 1 - 0.65 * (bite + 1) / bites;
+                const at = first + (1 - first) * bite / bites, lowered = at + (1 - first) * 0.5 / bites;
+                hand.push({ opacity: 1, transform: `translate(31px, -108px) scale(${size})`, offset: at });
+                hand.push({ opacity: 1, transform: `translate(42px, -103px) scale(${smaller})`, offset: lowered });
+                body.push({ transform: 'rotate(3deg) scale(1.02, .97)', offset: at });
+                body.push({ transform: 'none', offset: lowered });
+            }
+            hand.push({ opacity: 0, transform: 'translate(28px, -108px) scale(.2)' });
+            body.push({ transform: 'none' });
+        }
+
+        const animations = [
+            this.animate(front, hand, seconds * 1000, { easing: 'linear' }),
+            this.animate(this.rigs.player.querySelector('.breathe'), body, seconds * 1000)].filter(Boolean);
+        if (!animations.length) return;
+
+        const meal = this.meal = { animations, food: item.isPotion ? null : item };
+        animations[0].addEventListener('finish', () => {
+            if (this.meal !== meal) return;
+            this.meal = null;
+            onDone?.();
+        });
+        this.paceMeal();
+        if (this.ui.game.currentCombat?.isPaused) animations.forEach(animation => animation.pause());
+    }
+
+    /** Keeps a meal in step with the delay when the fight speed changes part-way through. */
+    paceMeal() {
+        this.meal?.animations.forEach(animation => {
+            if (animation.playbackRate !== this.speed) animation.playbackRate = this.speed;
+        });
+    }
+
+    stopMeal() {
+        const meal = this.meal;
+        this.meal = null;
+        meal?.animations.forEach(animation => animation.cancel());
     }
 
     /** Redraws the hero when their gear has changed during a fight. */
@@ -188,6 +235,7 @@ class StageUI {
     /** Called every combat tick. Starts each swing just early enough to land when its timer reaches zero. */
     tick(player, enemy) {
         const LEAD_SECONDS = 0.28;
+        this.paceMeal();
         const check = (who, timer, blocked) => {
             const realSeconds = timer / this.speed;
             if (realSeconds > LEAD_SECONDS) { this.windup[who] = false; return; }
@@ -205,6 +253,7 @@ class StageUI {
         if (this.stunned && !player.isStunned) this.setStunned(false);
         this.showAilment('poison', Boolean(player.activeEffects.poison), `${enemy.name} poisons you!`);
         this.showAilment('burning', Boolean(player.activeEffects.burning), 'You are on fire!');
+        this.svg?.classList.toggle('safe', player.fight?.safeSeconds > 0);
         if (this.brief && --this.brief.ticks <= 0) {
             if (document.getElementById('combat-banner').textContent === this.brief.text) this.say('');
             this.brief = null;
@@ -384,6 +433,7 @@ class StageUI {
     /** While stunned the hero droops and sways, with stars circling overhead. */
     setStunned(stunned) {
         this.stunned = stunned;
+        if (stunned) this.stopMeal();
         this.svg?.classList.toggle('stunned', stunned);
     }
 
@@ -455,6 +505,7 @@ class StageUI {
         const direction = who === 'enemy' ? 1 : -1;
         const rig = this.rigs?.[who];
         if (!rig) return;
+        this.stopMeal();
         if (who === 'player') this.svg.classList.remove('stunned', 'poison', 'burning');
         if (this.calm.matches) { rig.style.opacity = 0.2; return; }
         this.animate(rig, [

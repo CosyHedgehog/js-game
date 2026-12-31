@@ -5,7 +5,7 @@ const DEBUG_MENU = true;
  * A menu for jumping straight to any monster, boss, event or screen.
  *
  * Tests use a stand-in hero, so the real run is put aside when a test starts and comes back untouched.
- * New monsters, events, items and relics appear here by themselves once they are in the game's data files.
+ * New monsters, events, items, relics and talents appear here by themselves once they are in the game's data files.
  */
 class DebugUI {
     /** Areas for monsters that no area uses yet. */
@@ -24,7 +24,8 @@ class DebugUI {
 
     constructor() {
         this.items = [];                          // ids of the items picked for the test hero
-        this.relics = new Set(['relic_starting']);
+        this.relics = new Set();
+        this.talents = new Set();
         this.stash = null;      // the real run, while a test is going on
         this.last = null;       // the last test, for "Run again"
         this.finished = false;
@@ -45,6 +46,7 @@ class DebugUI {
             if (button.dataset.tab) this.showTab(button.dataset.tab);
             if (button.dataset.give === 'item') this.giveItem(button.dataset.id);
             if (button.dataset.give === 'relic') this.toggleRelic(button.dataset.id);
+            if (button.dataset.give === 'talent') this.toggleTalent(button.dataset.id);
             if (button.dataset.take) this.takeItem(button.dataset.take);
             if (button.dataset.action === 'clear') this.clearKit();
             if (button.dataset.action === 'close') this.dialog.close();
@@ -78,8 +80,12 @@ class DebugUI {
         const events = Object.keys(EVENTS_DATA).filter(id => id !== 'monster');
         const itemGroup = (title, items) => section(title, Object.keys(items).map(id =>
             `<button type="button" class="debug-tile" data-give="item" data-id="${id}"><span class="debug-picture">${window.itemSprites[id] || '❔'}</span>${items[id].name}<span class="debug-count" hidden></span></button>`));
+        // Each picture needs a sky of its own name, or they would all share the first one's colours.
+        const areaTile = ([id, { name }]) => tile('area', id, name, AreaArt.draw(id, new Player()).replaceAll('area-sky', `area-sky-${id}`));
         const relicTile = (relic) =>
             `<button type="button" class="debug-relic" data-give="relic" data-id="${relic.id}" aria-pressed="false"><span class="debug-picture">${Icons.relic(relic)}</span><span><b>${relic.name}</b>${relic.description}</span></button>`;
+        const talentTile = ({ id, name, description }) =>
+            `<button type="button" class="debug-relic" data-give="talent" data-id="${id}" aria-pressed="false"><span class="debug-picture">${Icons.talent(id)}</span><span><b>${name}</b>${description}</span></button>`;
         const tab = (id, name) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`;
 
         return `
@@ -103,7 +109,7 @@ class DebugUI {
             <label class="debug-check"><input type="checkbox" name="weak"> Monsters start at 25% health</label>
         </form>
         <div class="debug-bar">
-            <div class="debug-tabs" role="tablist">${tab('fights', 'Fights')}${tab('events', 'Events')}${tab('items', 'Items')}${tab('relics', 'Relics')}</div>
+            <div class="debug-tabs" role="tablist">${tab('fights', 'Fights')}${tab('events', 'Events')}${tab('items', 'Items')}${tab('relics', 'Relics')}${tab('talents', 'Talents')}</div>
             <div class="debug-kit"><p role="status"></p><button type="button" data-action="clear">Clear</button><div class="debug-kit-items"></div></div>
         </div>
         <div data-page="fights">
@@ -115,11 +121,12 @@ class DebugUI {
         ${section('Screens', [
             tile('screen', 'choices', 'Area map', Icons.event('choices')),
             tile('screen', 'level', 'Level up', Icons.stat('xp')),
-            tile('screen', 'area', 'Entering an area', Icons.event('area')),
             tile('screen', 'loot', 'Loot', Icons.event('loot')),
             tile('screen', 'defeat', 'Game over', Icons.event('defeat')),
             tile('screen', 'victory', 'Victory', Icons.event('victory'))
         ])}
+        <h3>Entering an area</h3>
+        <div class="debug-grid debug-areas">${AREA_CONFIG.flatMap(tier => Object.entries(tier.areas)).map(areaTile).join('')}</div>
         </div>
         <div data-page="items">
         <p>Tap to add one to the test hero, and again for another. Gear is put on by itself when a test starts.</p>
@@ -128,6 +135,10 @@ class DebugUI {
         <div data-page="relics">
         <p>Tap to give a relic to the test hero. Tap again to take it away.</p>
         <div class="debug-relics">${Object.values(RELICS).map(relicTile).join('')}</div>
+        </div>
+        <div data-page="talents">
+        <p>Tap to give a talent to the test hero, in any order. Tap again to take it away.</p>
+        ${TALENT_BRANCHES.map(({ name, talents }) => `<h3>${name}</h3><div class="debug-relics">${talents.map(talentTile).join('')}</div>`).join('')}
         </div>`;
     }
 
@@ -168,16 +179,24 @@ class DebugUI {
         this.renderKit();
     }
 
+    toggleTalent(id) {
+        const had = this.talents.delete(id);
+        if (!had) this.talents.add(id);
+        const hero = this.activeHero;
+        if (hero) had ? hero.talents.delete(id) : hero.talents.add(id);
+        this.renderKit();
+    }
+
     clearKit() {
+        [...this.talents].forEach(id => this.toggleTalent(id));
         [...this.items].forEach(id => this.takeItem(id));
-        [...this.relics].filter(id => id !== 'relic_starting').forEach(id => this.toggleRelic(id));
-        if (!this.relics.has('relic_starting')) this.toggleRelic('relic_starting');
+        [...this.relics].forEach(id => this.toggleRelic(id));
     }
 
     renderKit(message = '') {
         const count = (id) => this.items.filter(item => item === id).length;
         const relics = this.relics.size === 1 ? '1 relic' : `${this.relics.size} relics`;
-        this.dialog.querySelector('.debug-kit p').textContent = message || `Test hero gets ${this.items.length}/${DebugUI.MAX_ITEMS} extra items, ${relics}`;
+        this.dialog.querySelector('.debug-kit p').textContent = message || `Test hero gets ${this.items.length}/${DebugUI.MAX_ITEMS} extra items, ${relics}, ${this.talents.size === 1 ? '1 talent' : `${this.talents.size} talents`}`;
         this.dialog.querySelector('.debug-kit-items').innerHTML = [...new Set(this.items)].map(id =>
             `<button type="button" data-take="${id}" aria-label="Take away ${ITEMS[id].name}">${window.itemSprites[id] || ITEMS[id].name}<span class="debug-count">${count(id)}</span></button>`).join('');
         this.dialog.querySelectorAll('[data-give="item"]').forEach(tile => {
@@ -186,6 +205,7 @@ class DebugUI {
             badge.hidden = !count(tile.dataset.id);
         });
         this.dialog.querySelectorAll('[data-give="relic"]').forEach(tile => tile.setAttribute('aria-pressed', this.relics.has(tile.dataset.id)));
+        this.dialog.querySelectorAll('[data-give="talent"]').forEach(tile => tile.setAttribute('aria-pressed', this.talents.has(tile.dataset.id)));
         if (this.activeHero) window.game.ui.renderAll();
     }
 
@@ -216,7 +236,9 @@ class DebugUI {
             round: Number(this.form.round.value),
             tough: this.form.tough.checked
         };
-        const place = test.kind === 'monster' ? this.homeOf(test.id) : this.placeForRound(options.round);
+        const place = test.kind === 'monster' ? this.homeOf(test.id)
+            : test.kind === 'area' ? { area: test.id, round: AREA_CONFIG.find(tier => tier.areas[test.id]).startRound }
+            : this.placeForRound(options.round);
         game.currentArea = place.area;
         game.currentRound = place.round;
         game.map = null;
@@ -228,6 +250,10 @@ class DebugUI {
         game.ui.renderRound(game.currentRound, game.maxRounds);
 
         if (test.kind === 'screen') this.showScreen(test.id);
+        else if (test.kind === 'area') {
+            game.state = 'area_transition';
+            game.ui.renderArea(test.name);
+        }
         else if (test.kind === 'event') {
             const discountPercent = EVENTS_DATA[test.id].needsDiscount ? game.getRandomMerchantDiscount() : undefined;
             game.startEncounter({ type: test.id, discountPercent });
@@ -236,11 +262,9 @@ class DebugUI {
 
     showScreen(id) {
         const game = window.game;
-        const areaName = AREA_CONFIG.flatMap(tier => Object.entries(tier.areas)).find(([area]) => area === game.currentArea)[1].name;
         const screens = {
             choices: () => game.showMap(),
             level: () => { if (game.player.isMaxLevel) game.player.levelUpsToSpend++; else game.player.levelUp(); game.showLevelUp(); },
-            area: () => { game.state = 'area_transition'; game.ui.renderArea(areaName); },
             loot: () => game.enterLootState(25, ['iron_sword', 'health_potion', 'bread'].map(item => game.createItem(item))),
             defeat: () => this.showEnd(false),
             victory: () => this.showEnd(true)
@@ -268,6 +292,7 @@ class DebugUI {
         this.items.forEach((id, index) => player.equipItem(DebugUI.GEAR[gear].length + index));
         DebugUI.BAG.forEach(add); // Whatever still fits.
         this.relics.forEach(id => player.addRelic(RELICS[id]));
+        this.talents.forEach(id => player.talents.add(id));
         player.gold = 200;
         // Outside fights the hero starts hurt, so that healing shows.
         player.maxHealth = fighting && tough ? 999 : 30;

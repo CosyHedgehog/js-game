@@ -28,6 +28,17 @@ class Combat {
         };
         this.game = game;
         this.ui = ui;
+
+        // What the hero's talents have done so far in this fight.
+        this.hasHit = false;
+        this.hasBraced = false;
+        this.counterReady = false;
+        this.pressOn = false;
+        this.hasEaten = false;
+        this.usedLastStand = false;
+        this.safeSeconds = 0;
+
+        this.isOver = false; // True once either side has fallen.
         this.intervalId = null;
         this.tickRate = 100;
         this.timeScale = this.tickRate / 1000;
@@ -98,7 +109,6 @@ class Combat {
     }
 
     start() {
-        this.game.addLog(`You encounter a ${this.enemy.name}!`);
 
         this.player.attackTimer = 0;
         this.enemy.attackTimer = 0;
@@ -168,6 +178,7 @@ class Combat {
                 this.ui.renderInventory();
             }
         }
+        this.safeSeconds = Math.max(0, this.safeSeconds - scaledTimeScale);
         this.enemy.attackTimer = Math.max(0, this.enemy.attackTimer - scaledTimeScale);
         if (this.enemy.breathAttackTimer !== null) {
             this.enemy.breathAttackTimer = Math.max(0, this.enemy.breathAttackTimer - scaledTimeScale);
@@ -187,9 +198,9 @@ class Combat {
             const poison = this.player.activeEffects.poison;
             poison.timer = Math.max(0, poison.timer - tickSeconds); poison.tickCooldown = Math.max(0, poison.tickCooldown - tickSeconds);
             if (poison.tickCooldown <= 0 && poison.timer > 0) {
-                const damageDealt = this.game.getRandomInt(poison.damageRange[0], poison.damageRange[1]);
-                poisonDamageThisTick = damageDealt; this.player.takeRawDamage(damageDealt);
-                this.game.addLog(`<span style="color: #ab47bc;">You take ${damageDealt} poison damage.</span>`);
+                const damageDealt = this.player.takeRawDamage(this.game.getRandomInt(poison.damageRange[0], poison.damageRange[1]));
+                poisonDamageThisTick = damageDealt;
+                this.game.addLog(`<span style="color: #e3b0ee;">You take ${damageDealt} poison damage.</span>`);
                 this.ui.createDamageSplat('.player-side', damageDealt, 'poison');
                 poison.tickCooldown = 1.5;
             }
@@ -206,8 +217,7 @@ class Combat {
             burn.timeUntilNextTick = Math.max(0, burn.timeUntilNextTick - tickSeconds);
 
             if (burn.timeUntilNextTick <= 0) {
-                const burnDmg = burn.damage;
-                this.player.takeRawDamage(burnDmg);
+                const burnDmg = this.player.takeRawDamage(burn.damage);
                 this.game.addLog(`<span style="color: #ff8c00;">You take ${burnDmg} burn damage!</span>`);
                 this.ui.createDamageSplat('.player-side', burnDmg, 'burn');
                 burn.timeUntilNextTick = burn.tickInterval;
@@ -374,12 +384,15 @@ class Combat {
             this.playerAttack();
             playerActed = true;
             this.ui.stage.landed('player');
-            this.player.attackTimer = this.player.getAttackSpeed();
+            this.player.attackTimer = Math.max(0.2, this.player.getAttackSpeed() - (this.pressOn ? 0.3 : 0));
+            this.pressOn = false;
+            if (this.isOver) return; // A slain enemy doesn't get one last hit.
         }
 
         if (this.enemy.breathAttackTimer !== null && this.enemy.breathAttackTimer <= 0) {
             this.enemyBreathAttack();
             this.enemy.breathAttackTimer = this.enemy.breathAttackInterval;
+            if (this.isOver) return;
         }
 
         if (this.enemy.timedStunTimer !== null && this.enemy.timedStunTimer <= 0) {
@@ -395,9 +408,24 @@ class Combat {
         }
     }
 
+    /** Names a talent over the fighter it helped or hurt, and in the log, so it is clear when one works. */
+    showTalent(id, side, effect) {
+        const { name } = Talents.find(id);
+        this.ui.createDamageSplat(side, name, 'talent');
+        this.game.addLog(`<span style="color: #ecc26a; font-weight: bold;">${name}!</span> ${effect}`);
+    }
+
+    /** Called by the hero when Last Stand saves them. */
+    lastStand() {
+        this.usedLastStand = true;
+        this.safeSeconds = 1.5;
+        this.showTalent('last_stand', '.player-side', 'You cling on, and nothing can hurt you for 1.5 seconds.');
+        this.ui.stage.sayBriefly('Last Stand!');
+    }
+
     playerAttack() {
         this.player.attacksCount++;
-        
+
         const playerAttackRoll = this.game.rollDamage(this.player.getAttack());
         
         // Relic: Attacks no longer rolls for 0
@@ -406,7 +434,11 @@ class Combat {
             finalPlayerAttackRoll = 1;
         }
 
-        const enemyDefenseRoll = this.game.rollDamage(this.enemy.currentDefense || 0);
+        let enemyDefenseRoll = this.game.rollDamage(this.enemy.currentDefense || 0);
+        if (this.player.hasTalent('find_the_gap') && this.player.attacksCount % 5 === 0) {
+            if (enemyDefenseRoll > 0 && finalPlayerAttackRoll > 0) this.showTalent('find_the_gap', '.enemy-side', `You slip past ${this.enemy.name}'s defense.`);
+            enemyDefenseRoll = 0;
+        }
         const actualBlocked = Math.min(finalPlayerAttackRoll, enemyDefenseRoll);
         let damageDealt = Math.max(0, finalPlayerAttackRoll - enemyDefenseRoll);
 
@@ -417,6 +449,22 @@ class Combat {
                 damageDealt *= 2;
                 this.game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic! Double Damage!</span>`);
             }
+        }
+
+        if (damageDealt > 0) {
+            if (!this.hasHit && this.player.hasTalent('opening_strike')) {
+                damageDealt += 2;
+                this.showTalent('opening_strike', '.enemy-side', '2 extra damage.');
+            }
+            this.hasHit = true;
+            if (this.counterReady) {
+                damageDealt += 1;
+                this.counterReady = false;
+                this.showTalent('counter', '.enemy-side', '1 extra damage.');
+            }
+        } else if (actualBlocked > 0 && this.player.hasTalent('press_on')) {
+            this.pressOn = true;
+            this.showTalent('press_on', '.player-side', 'Your next attack comes 0.3s sooner.');
         }
 
         // Relic: Execute monsters at 10% or less health
@@ -476,8 +524,7 @@ class Combat {
         }
 
         if (this.enemy.hasThorns && this.enemy.currentForm === 'thorns' && finalPlayerAttackRoll > 0) {
-            const thornsDmg = this.enemy.thornsDamage;
-            this.player.takeRawDamage(thornsDmg);
+            const thornsDmg = this.player.takeRawDamage(this.enemy.thornsDamage);
             this.game.addLog(`<span style="color: #e57373;">Thorns prick you for ${thornsDmg} damage!</span>`);
             this.ui.updateCombatantHealth('player', this.player.health, this.player.maxHealth, thornsDmg, 0, false);
             this.ui.updatePlayerStats();
@@ -506,6 +553,11 @@ class Combat {
         if (damage > soaked) this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, damage - soaked, 0, false);
     }
 
+    /** The Thick Skin talent takes 1 off big hits. */
+    softenHit(damage) {
+        return damage >= 4 && this.player.hasTalent('thick_skin') ? damage - 1 : damage;
+    }
+
     enemyAttack() {
         const enemyAttackRoll = this.game.rollDamage(this.enemy.currentAttack);
         const playerDefenseRoll = this.game.rollDamage(this.player.getDefense());
@@ -516,10 +568,18 @@ class Combat {
             finalPlayerDefenseRoll = 1;
         }
 
-        const actualBlocked = Math.min(enemyAttackRoll, finalPlayerDefenseRoll);
-        const damageDealt = Math.max(0, enemyAttackRoll - finalPlayerDefenseRoll);
+        let actualBlocked = Math.min(enemyAttackRoll, finalPlayerDefenseRoll);
+        let damageDealt = this.softenHit(Math.max(0, enemyAttackRoll - finalPlayerDefenseRoll));
 
-        this.player.health = Math.max(0, this.player.health - damageDealt);
+        if (damageDealt > 0 && !this.hasBraced && this.player.hasTalent('brace')) {
+            this.hasBraced = true;
+            const braced = Math.min(2, damageDealt);
+            damageDealt -= braced;
+            this.showTalent('brace', '.player-side', `The first hit does ${braced} less damage.`);
+        }
+        damageDealt = this.player.loseHealth(damageDealt);
+        if (damageDealt === 0) actualBlocked = enemyAttackRoll;
+        if (damageDealt === 0 && actualBlocked >= 2 && this.player.hasTalent('counter')) this.counterReady = true;
         
         // Relic: Reflect 1 damage per attack
         if (this.player.hasRelic('relic_reflect_damage')) {
@@ -549,7 +609,7 @@ class Combat {
                         timer: this.enemy.poisonDuration,
                         tickCooldown: 1.5
                     };
-                    this.game.addLog(`<span style="color: #ab47bc;">You have been poisoned!</span>`);
+                    this.game.addLog(`<span style="color: #e3b0ee;">You have been poisoned!</span>`);
                 }
             }
         }
@@ -569,8 +629,7 @@ class Combat {
     }
 
     enemyBreathAttack() {
-        const damage = this.game.getRandomInt(this.enemy.breathAttackDamage[0], this.enemy.breathAttackDamage[1]);
-        this.player.takeRawDamage(damage);
+        const damage = this.player.takeRawDamage(this.softenHit(this.game.getRandomInt(this.enemy.breathAttackDamage[0], this.enemy.breathAttackDamage[1])));
 
         const logMessage = `<span style="color: #ff8c00;">The ${this.enemy.name} breathes fire, engulfing you for ${damage} damage!</span>`;
         this.game.addLog(logMessage);
@@ -600,7 +659,7 @@ class Combat {
     handlePlayerItemUse(useResult) {
         if (useResult.success) {
             this.game.addLog(useResult.message);
-            this.ui.stage.consume(useResult.item);
+            this.ui.stage.consume(useResult.item, useResult.actionDelay);
             if (useResult.buffType) this.ui.createDamageSplat('.player-side', useResult.buffAmount, `buff-${useResult.buffType}`);
             if (useResult.actionDelay > 0) {
                 this.player.attackTimerPaused = true;
@@ -634,6 +693,7 @@ class Combat {
     }
 
     checkCombatEnd() {
+        if (this.isOver) return true; // The rewards are given once.
         let combatEnded = false;
         let playerWon = false;
 
@@ -646,6 +706,7 @@ class Combat {
             this.ui.stage.say(`${this.enemy.name} is slain`);
             this.ui.stage.die('enemy');
             clearInterval(this.intervalId); this.intervalId = null;
+            this.isOver = true;
 
             setTimeout(() => {
                 this.endCombat(true);
@@ -660,8 +721,7 @@ class Combat {
             this.ui.stage.say('You have fallen');
             this.ui.stage.die('player');
             clearInterval(this.intervalId); this.intervalId = null;
-
-            console.error("checkCombatEnd", this.enemy.health, this.player.health);
+            this.isOver = true;
 
             setTimeout(() => {
                 this.endCombat(false);
@@ -741,15 +801,8 @@ class Combat {
             
             // Boss always drops a random relic
             if (this.enemy.isBoss) {
-                const relicIds = Object.keys(RELICS).filter(id => id !== 'relic_starting' && !this.player.hasRelic(id));
-                if (relicIds.length > 0) {
-                    const randomRelicId = relicIds[this.game.getRandomInt(0, relicIds.length - 1)];
-                    const relic = RELICS[randomRelicId];
-                    // Since relics aren't items in inventory (yet?), I'll create a "relic item" wrapper or just add it directly.
-                    // The prompt says "Gain a random relic", "Bosses always drop a random relic".
-                    // I'll add it directly to player and log it.
-                    this.player.addRelic(relic);
-                }
+                const relics = Object.values(RELICS).filter(relic => !this.player.hasRelic(relic.id));
+                if (relics.length > 0) droppedItems.push({ ...relics[this.game.getRandomInt(0, relics.length - 1)], type: 'relic' });
             }
 
             if (this.enemy.lootTable && this.enemy.lootTable.length > 0) {
@@ -791,6 +844,10 @@ class Combat {
                     }
                 });
             }
+            if (this.player.hasTalent('forager') && !droppedItems.some(item => FOOD[item.id])) {
+                droppedItems.push({ ...this.game.createItem(COMMON_FOOD[this.game.getRandomInt(0, COMMON_FOOD.length - 1)]), selected: true });
+            }
+
             const defeatedName = this.enemy.name;
             this.game.lastDefeatedEnemyName = defeatedName;
 

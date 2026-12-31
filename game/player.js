@@ -1,5 +1,7 @@
 class Player {
     static MAX_LEVEL = 5;
+    /** Extra health from the Feast talent's first food. */
+    static FEAST_BONUS = 2;
 
     constructor() {
         this.gold = 0;
@@ -28,9 +30,8 @@ class Player {
         this.shrineAttackIncrease = 0;
         this.shrineDefenseIncrease = 0;
         this.shrineSpeedReduction = 0;
-        this.levelBonus = { attack: 0, defense: 0, speed: 0 }; // Picked when levelling up.
-        this.levelPicks = {}; // Which reward was taken at each level.
-        this.levelUpsToSpend = 0;
+        this.talents = new Set(); // Ids from data/talents.js.
+        this.levelUpsToSpend = 0; // Talent points.
         this.healOverTimeEffects = [];
         this.activeEffects = {};
         this.isStunned = false;
@@ -60,8 +61,10 @@ class Player {
 
     levelUp() {
         this.level++;
-        this.levelUpsToSpend++; // The game offers a reward for it before the next round.
-        game?.addLog(`<span style="color: #ffd700; font-weight: bold;">LEVEL UP! You are now level ${this.level}!</span>`);
+        this.levelUpsToSpend++; // The game shows the talent tree before the next round.
+        this.maxHealth += LEVEL_UP_HEALTH;
+        this.heal(LEVEL_UP_HEALTH);
+        game?.addLog(`<span style="color: #ffd700; font-weight: bold;">LEVEL UP! You are now level ${this.level}! +${LEVEL_UP_HEALTH} max health.</span>`);
     }
 
     getMaxHealth() {
@@ -79,7 +82,7 @@ class Player {
     }
 
     getAttack() {
-        let totalAttack = this.baseAttack + this.levelBonus.attack + this.tempAttack;
+        let totalAttack = this.baseAttack + this.tempAttack;
         const weaponIndex = this.equipment.weapon;
         const weapon = weaponIndex !== null ? this.inventory[weaponIndex] : null;
         
@@ -93,9 +96,6 @@ class Player {
 
         // Relic Effects
         this.relics.forEach(relic => {
-            if (relic.id === 'relic_starting') {
-                totalAttack += 1;
-            }
             if (relic.id === 'relic_sword_atk' && weapon?.id?.includes('sword')) {
                 totalAttack += 1;
             }
@@ -149,7 +149,7 @@ class Player {
         });
         baseSpeed -= relicSpeedBonus;
 
-        let totalSpeedReduction = this.tempSpeedReduction + this.levelBonus.speed;
+        let totalSpeedReduction = this.tempSpeedReduction;
         const ringIndex = this.equipment.ring;
         if (ringIndex !== null && this.inventory[ringIndex]?.stats?.speedReduction) {
             totalSpeedReduction += this.inventory[ringIndex].stats.speedReduction;
@@ -158,11 +158,14 @@ class Player {
             totalSpeedReduction += this.shrineSpeedReduction;
         }
 
-        return Math.max(0.5, baseSpeed - totalSpeedReduction);
+        const enemy = this.fight?.enemy;
+        const finishing = this.hasTalent('finish_them') && enemy?.health > 0 && enemy.health < enemy.maxHealth / 2;
+
+        return Math.max(0.5, (baseSpeed - totalSpeedReduction) * (finishing ? 0.85 : 1));
     }
 
     getDefense() {
-        let totalDefense = this.baseDefense + this.levelBonus.defense + this.tempDefense;
+        let totalDefense = this.baseDefense + this.tempDefense;
         Object.values(this.equipment).forEach(index => {
             if (index !== null && this.inventory[index]?.stats?.defense) {
                 totalDefense += this.inventory[index].stats.defense;
@@ -171,9 +174,6 @@ class Player {
 
         // Relic Effects
         this.relics.forEach(relic => {
-            if (relic.id === 'relic_starting') {
-                totalDefense += 1;
-            }
             if (relic.id === 'relic_shield_def' && this.equipment.shield !== null) {
                 totalDefense += 1;
             }
@@ -230,15 +230,32 @@ class Player {
         return { actualDamage, actualBlocked, isDead: this.health <= 0 };
     }
 
-    takeRawDamage(amount) {
+    /** The fight going on right now, if any. */
+    get fight() { return window.game?.state === 'combat' ? window.game.currentCombat : null; }
+
+    /** Takes health away, unless Last Stand is protecting the hero. Returns how much damage was really done. */
+    loseHealth(amount) {
+        const { fight } = this;
+        if (fight?.safeSeconds > 0) return 0;
         this.health = Math.max(0, this.health - amount);
-        
+        if (this.health <= 0 && fight && !fight.usedLastStand && this.hasTalent('last_stand')) {
+            this.health = 1;
+            fight.lastStand();
+        }
+        return amount;
+    }
+
+    /** Damage that defense can't block. Returns how much was really done. */
+    takeRawDamage(amount) {
+        const damage = this.loseHealth(amount);
+
         // Relic: Revive on death with 20% health
         if (this.health <= 0 && this.hasRelic('relic_revive')) {
             this.health = Math.floor(this.getMaxHealth() * 0.2);
             this.removeRelic('relic_revive');
             game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic Consumed! You revived with 20% health!</span>`);
         }
+        return damage;
     }
 
     heal(amount) {
@@ -379,13 +396,17 @@ class Player {
                 finalHealAmount += 1;
             }
 
+            const isFeast = !item.isPotion && this.feastReady;
+            if (isFeast) finalHealAmount += Player.FEAST_BONUS;
+            if (!item.isPotion && this.fight) this.fight.hasEaten = true;
+
             const healed = this.heal(finalHealAmount);
             if (healed > 0 || finalHealAmount === 0) {
                 this.inventory[index] = null;
                 
                 // Relic: Eating no longer has a delay
                 let delay = item.isPotion ? 0 : 2.0;
-                if (this.hasRelic('relic_no_eat_delay') && !item.isPotion) {
+                if ((isFeast || this.hasRelic('relic_no_eat_delay')) && !item.isPotion) {
                     delay = 0;
                 }
                 
@@ -398,7 +419,7 @@ class Player {
             } else {
                 this.inventory[index] = null;
                 let delay = item.isPotion ? 0 : 2.0;
-                if (this.hasRelic('relic_no_eat_delay') && !item.isPotion) {
+                if ((isFeast || this.hasRelic('relic_no_eat_delay')) && !item.isPotion) {
                     delay = 0;
                 }
                 if (game?.currentCombat && !game.currentCombat.isStarted && !item.isPotion) {
@@ -435,20 +456,19 @@ class Player {
 
                 if (item.stats.tempAttack) {
                     buffType = 'attack';
-                    buffAmount = item.stats.tempAttack;
+                    buffAmount = this.getPotionBoost(item, 'tempAttack');
+                    this.tempAttack += buffAmount;
                 }
                 if (item.stats.tempDefense) {
                     buffType = 'defense';
-                    buffAmount = item.stats.tempDefense;
+                    buffAmount = this.getPotionBoost(item, 'tempDefense');
+                    this.tempDefense += buffAmount;
                 }
                 if (item.stats.tempSpeed) {
                     buffType = 'speed';
-                    buffAmount = item.stats.tempSpeed;
+                    buffAmount = this.getPotionBoost(item, 'tempSpeed');
+                    this.tempSpeedReduction += buffAmount;
                 }
-
-                if (item.stats.tempAttack) this.tempAttack += item.stats.tempAttack;
-                if (item.stats.tempDefense) this.tempDefense += item.stats.tempDefense;
-                if (item.stats.tempSpeed) this.tempSpeedReduction += item.stats.tempSpeed;
 
                 this.inventory[index] = null;
                 return {
@@ -474,6 +494,20 @@ class Player {
         this.hitsCount = 0;
     }
 
+    hasTalent(id) { return this.talents.has(id); }
+
+    /** The Feast talent: true until something is eaten in this fight. */
+    get feastReady() { return Boolean(this.hasTalent('feast') && this.fight && !this.fight.hasEaten); }
+
+    /** How much a potion adds to a stat, including the Strong Brew talent. */
+    getPotionBoost(item, stat) {
+        const extra = item.isPotion && this.hasTalent('strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
+        return Math.round((item.stats[stat] + extra) * 10) / 10;
+    }
+
+    /** The Careful Hands talent: true if this tool will survive being used once more. */
+    willSurviveUse(tool) { return Boolean(tool) && !tool.isWorn && this.hasTalent('careful_hands'); }
+
     hasRelic(relicId) {
         return this.relics.some(r => r.id === relicId);
     }
@@ -481,7 +515,7 @@ class Player {
     addRelic(relic) {
         if (!this.hasRelic(relic.id)) {
             this.relics.push(relic);
-            game?.addLog(`<span style="color: #ba68c8; font-weight: bold;">Acquired Relic: ${relic.name}!</span>`);
+            game?.addLog(`<span style="color: #e3b0ee; font-weight: bold;">Acquired Relic: ${relic.name}!</span>`);
             return true;
         }
         return false;

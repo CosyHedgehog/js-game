@@ -2,11 +2,12 @@
  * The screen of the weapon station, armour station and blacksmith: pick an item, then tap an improvement.
  * The item stays where it is, so gear the hero is wearing stays on.
  *
- * A station is { title, modes, usesHammer, upgrades, onBack, onDone }. `upgrades` is how many improvements it gives.
+ * A station is { title, place, modes, usesHammer, upgrades, onBack, onDone }. `upgrades` is how many improvements it gives.
  * With `usesHammer`, carrying a Blacksmith Hammer allows a second one, which breaks the hammer.
- * `onBack` replaces leaving empty-handed, and `onDone` replaces going on to the next round. Each mode is { name, hint, empty, choices, options }:
+ * `place` is the room in the drawing at the top (see WorkshopArt.js), and a mode's `work` is what the hero does there.
+ * `onBack` replaces leaving empty-handed, and `onDone` replaces going on to the next round. Each mode is { name, work, hint, empty, choices, options }:
  *   choices() lists { item, indexes }, where `indexes` are the bag slots that are used up.
- *   options(choice) lists { name, done, picture, blocked, changes: [[label, before, after]], make }.
+ *   options(choice) lists { name, kind, done, picture, blocked, changes: [[label, before, after]], make }.
  */
 class UpgradeUI {
     constructor(ui) { this.ui = ui; }
@@ -31,6 +32,7 @@ class UpgradeUI {
         this.area = document.createElement('div');
         this.area.id = 'upgrade-area';
         this.area.addEventListener('click', (event) => this.handleClick(event));
+        this.area.innerHTML = '<div class="upgrade-scene"></div><div class="upgrade-panel"></div>';
         this.ui.mainContent.appendChild(this.area);
         this.draw();
     }
@@ -65,11 +67,12 @@ class UpgradeUI {
         this.draw();
     }
 
-    get hasHammer() { return this.usesHammer && this.player.hasItem('blacksmith_hammer'); }
+    get hammer() { return this.player.inventory.find(item => item?.id === 'blacksmith_hammer'); }
+    get hasHammer() { return this.usesHammer && Boolean(this.hammer); }
     get allowed() { return this.hasHammer ? 2 : this.station.upgrades || 1; }
 
     get note() {
-        if (this.count) return this.hasHammer ? 'One more! Your hammer will break after this.' : 'One more!';
+        if (this.count) return this.hasHammer ? `One more! Your hammer will ${this.player.willSurviveUse(this.hammer) ? 'last for another station' : 'break'} after this.` : 'One more!';
         return this.hasHammer ? 'Your hammer lets you improve twice here.' : this.allowed > 1 ? 'You can improve twice.' : '';
     }
 
@@ -87,7 +90,8 @@ class UpgradeUI {
 
         const tabs = this.modes.length < 2 ? '' : `<div class="upgrade-tabs">${this.modes.map((other, index) =>
             `<button type="button" data-mode="${index}" aria-pressed="${other === mode}">${other.name}</button>`).join('')}</div>`;
-        this.area.innerHTML = `
+        this.drawScene();
+        this.area.querySelector('.upgrade-panel').innerHTML = `
             <h3>${this.title}</h3>
             ${tabs}
             ${this.choice ? `
@@ -97,6 +101,16 @@ class UpgradeUI {
                 <div class="upgrade-options">${this.options.map((option, index) => this.optionCard(option, index)).join('')}</div>`
             : `<p class="upgrade-note">${mode.empty}</p>`}
             <button type="button" class="leave-button" data-leave>${this.leaveLabel}</button>`;
+    }
+
+    /** The room is only drawn again for a different kind of work, so its fire and lights carry on. */
+    drawScene() {
+        const holder = this.area.querySelector('.upgrade-scene');
+        if (holder.dataset.work !== this.mode.work) {
+            holder.dataset.work = this.mode.work;
+            holder.innerHTML = WorkshopArt.draw(this.ui, this.station.place, this.mode.work);
+        }
+        WorkshopArt.show(holder.firstElementChild, this.ui, this.choice);
     }
 
     itemTile(choice, index) {
@@ -148,15 +162,16 @@ class UpgradeUI {
         const { station, hasHammer, allowed } = this;
         const count = this.count + 1;
         const canGoAgain = count < allowed && this.modes.some(mode => this.canUse(mode));
-        const breaksHammer = hasHammer && count === 2;
-        if (breaksHammer) this.ui.game.breakTool('blacksmith_hammer');
+        const usedHammer = hasHammer && count === 2;
+        const brokeHammer = usedHammer && this.ui.game.breakTool('blacksmith_hammer');
 
-        this.ui.renderResult({
-            picture: this.ui.getItemSprite(improved),
+        WorkshopArt.act(this.area.querySelector('.work-scene'), this.ui, option.kind, improved);
+        this.ui.resultUI.showOnUpgrade({
+            showMs: WorkshopArt.SHOW_MS,
             title: `${option.done}!`,
             text: improved.name,
             changes: option.changes,
-            note: breaksHammer ? 'Your hammer broke.' : '',
+            note: brokeHammer ? 'Your hammer broke.' : usedHammer ? 'Careful Hands: your hammer will last for one more station.' : '',
             onDone: canGoAgain ? () => this.render(station, count, improved) : station.onDone
         });
     }

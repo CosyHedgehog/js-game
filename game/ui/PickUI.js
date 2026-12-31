@@ -1,4 +1,4 @@
-/** A screen that offers a few things and lets you take one: level-ups, relic rooms, camps and shrines. */
+/** A screen that offers a few things and lets you take one: relic rooms, camps and shrines. */
 class PickUI {
     constructor(ui) { this.ui = ui; }
 
@@ -10,13 +10,14 @@ class PickUI {
 
     /**
      * Each option is { name, description, picture, rarity, blocked }. `blocked` says why it can't be picked.
-     * With `canLeave` there is also a button to walk away. `footer` is HTML to show below the options.
+     * With `canLeave` there is also a button to walk away. `scene` is a wide drawing for the top of the screen.
      */
-    render({ title, text, picture: screenPicture, options, onPick, canLeave = false, footer = '' }) {
+    render({ title, text, picture: screenPicture, scene = '', options, onPick, canLeave = false }) {
         this.ui.clearMainArea();
         const area = document.createElement('div');
         area.id = 'pick-area';
         area.innerHTML = `
+            ${scene}
             ${screenPicture ? `<div class="screen-picture">${screenPicture}</div>` : ''}
             <h3>${title}</h3>
             <p class="ui-description">${text}</p>
@@ -28,8 +29,7 @@ class PickUI {
                     ${rarity ? `<span class="rarity-tag rarity-${rarity}">${rarity}</span>` : ''}
                 </button>`).join('')}
             </div>
-            ${canLeave ? '<button type="button" class="leave-button">Leave</button>' : ''}
-            ${footer}`;
+            ${canLeave ? '<button type="button" class="leave-button">Leave</button>' : ''}`;
         const buttons = [...area.querySelectorAll('.pick-option')];
         buttons.forEach((button, index) => button.addEventListener('click', () => {
             buttons.forEach(other => { other.disabled = true; });

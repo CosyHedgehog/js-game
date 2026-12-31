@@ -1,5 +1,5 @@
 /**
- * Bag, Gear, Relics and Log.
+ * Bag, Character, Modifiers (talents and relics) and Log.
  * On phones each one slides up from the tab bar. On wide screens they are always visible columns.
  */
 class PanelsUI {
@@ -12,6 +12,7 @@ class PanelsUI {
             button.onclick = () => this.close();
         });
         this.close();
+        PanelsUI.placeBars();
         PanelsUI.listenOnce();
     }
 
@@ -22,10 +23,18 @@ class PanelsUI {
 
     static isNarrow() { return window.matchMedia('(max-width: 999px)').matches; }
 
+    /** Health and level sit in the Character panel on wide screens, and in the top bar on phones, where that panel is closed. */
+    static placeBars() {
+        const home = document.getElementById(PanelsUI.isNarrow() ? 'hud' : 'character-bars');
+        home.append(...document.querySelectorAll('.hud-health, .hud-xp'));
+    }
+
     // The page outlives each Game, so these go through window.game instead of a stored reference.
     static listenOnce() {
         if (PanelsUI.listening) return;
         PanelsUI.listening = true;
+
+        window.matchMedia('(max-width: 999px)').addEventListener('change', () => PanelsUI.placeBars());
 
         document.addEventListener('pointerdown', (event) => {
             PanelsUI.lastPointer = event.pointerType || 'mouse';

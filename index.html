@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Simple Rogue-like</title>
-    <meta name="theme-color" content="#140f1c">
+    <meta name="theme-color" content="#4d3b28">
     <link rel="icon" href="icon.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;800&family=Grenze+Gotisch:wght@700&display=swap">
     <!-- After changing any file, raise every ?v= number below. Browsers then fetch new copies instead of mixing old and new. -->
-    <link rel="stylesheet" href="css/legacy.css?v=36">
-    <link rel="stylesheet" href="css/theme.css?v=36">
+    <link rel="stylesheet" href="css/legacy.css?v=77">
+    <link rel="stylesheet" href="css/theme.css?v=77">
   </head>
   <body>
     <div id="game-container">
@@ -37,8 +37,9 @@
 
           <div id="left-column">
             <section id="panel-gear" class="panel">
-              <div class="panel-head"><h2>Gear</h2><button type="button" class="panel-close" aria-label="Close">×</button></div>
+              <div class="panel-head"><h2>Character</h2><button type="button" class="panel-close" aria-label="Close">×</button></div>
               <div id="equipment-text-display"></div>
+              <div id="character-bars"></div>
               <div class="stats-grid">
                 <div class="stat-item"><span class="stat-label" data-icon="attack"></span><span class="stat-name">Attack</span><span id="stat-attack-2">0</span></div>
                 <div class="stat-item"><span class="stat-label" data-icon="defense"></span><span class="stat-name">Defense</span><span id="stat-defense-2">0</span></div>
@@ -47,7 +48,7 @@
               </div>
             </section>
             <section id="panel-relics" class="panel">
-              <div class="panel-head"><h2>Relics</h2><button type="button" class="panel-close" aria-label="Close">×</button></div>
+              <div class="panel-head"><h2>Modifiers</h2><button type="button" id="open-talents">Talent tree</button><button type="button" class="panel-close" aria-label="Close">×</button></div>
               <div id="relics-panel" class="relics-panel"></div>
             </section>
             <section id="output-log-area" class="panel">
@@ -87,6 +88,10 @@
                     <div class="combatant enemy-side">
                     <button type="button" class="mechanic-icon-container hidden" aria-label="Boss ability"><span class="mechanic-icon">?</span></button>
                     <div class="combatant-name" id="combat-enemy-name"></div>
+                    <div class="attack-timer coat-timer hidden">
+                      <div class="timer-bar"></div>
+                      <div class="timer-text"></div>
+                    </div>
                     <div class="health-bar-container">
                       <div class="health-bar enemy-health"></div>
                       <div class="health-text"><span id="combat-enemy-hp"></span></div>
@@ -94,10 +99,6 @@
                     <div class="attack-timer">
                       <div class="timer-bar enemy-timer"></div>
                       <div class="timer-text">Attack <span id="combat-enemy-timer"></span>s</div>
-                    </div>
-                    <div class="attack-timer coat-timer hidden">
-                      <div class="timer-bar"></div>
-                      <div class="timer-text"></div>
                     </div>
                     <div class="attack-timer stun-timer hidden">
                       <div class="timer-bar enemy-stun-timer"></div>
@@ -151,13 +152,17 @@
 
           <nav id="tabbar" aria-label="Panels">
             <button type="button" data-panel="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2M5 8h14l1.5 12h-17zM9 12h6"/></svg><span>Bag <b id="bag-count"></b></span></button>
-            <button type="button" data-panel="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 3v18"/></svg><span>Gear</span></button>
-            <button type="button" data-panel="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11-3-6z"/></svg><span>Relics</span></button>
+            <button type="button" data-panel="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 3v18"/></svg><span>Character</span></button>
+            <button type="button" data-panel="relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11-3-6z"/></svg><span>Modifiers</span></button>
             <button type="button" data-panel="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M9 16h4"/></svg><span>Log</span></button>
           </nav>
         </div>
         <div id="item-sheet" role="dialog" aria-labelledby="item-sheet-name" hidden></div>
         <div id="toast" role="status"></div>
+        <dialog id="talent-dialog" aria-labelledby="talent-title">
+          <div class="panel-head"><h2 id="talent-title">Talent tree</h2><button type="button" class="talent-close" aria-label="Close">×</button></div>
+          <div class="talent-view"></div>
+        </dialog>
         <div id="item-tooltip" class="tooltip hidden"></div>
         <div id="equip-tooltip" class="tooltip hidden"></div>
         <div id="stat-tooltip" class="tooltip hidden"></div>
@@ -168,88 +173,93 @@
       </div>
     </div>
 
-    <script src="data/relics.js?v=36"></script>
+    <script src="data/relics.js?v=77"></script>
     <!-- Items -->
-    <script src="data/items/weapons.js?v=36"></script>
-    <script src="data/items/armor.js?v=36"></script>
-    <script src="data/items/food.js?v=36"></script>
-    <script src="data/items/potions.js?v=36"></script>
-    <script src="data/items/tools.js?v=36"></script>
-    <script src="data/items/rings.js?v=36"></script>
-    <script src="data/items/items.js?v=36"></script>
+    <script src="data/items/weapons.js?v=77"></script>
+    <script src="data/items/armor.js?v=77"></script>
+    <script src="data/items/food.js?v=77"></script>
+    <script src="data/items/potions.js?v=77"></script>
+    <script src="data/items/tools.js?v=77"></script>
+    <script src="data/items/rings.js?v=77"></script>
+    <script src="data/items/items.js?v=77"></script>
 
     <!-- Monsters -->
-    <script src="data/monsters/region-1/spider_cave.js?v=36"></script>
-    <script src="data/monsters/region-1/wolf_den.js?v=36"></script>
-    <script src="data/monsters/region-1/blighted_swamp.js?v=36"></script>
-    <script src="data/monsters/region-2/grizzly_hills.js?v=36"></script>
-    <script src="data/monsters/region-2/giants_pass.js?v=36"></script>
-    <script src="data/monsters/region-2/twisted_forest.js?v=36"></script>
-    <script src="data/monsters/region-3/dragon_peak.js?v=36"></script>
-    <script src="data/monsters/misc.js?v=36"></script>
-    <script src="data/monsters/areas.js?v=36"></script>
-    <script src="data/monsters/monsters.js?v=36"></script>
+    <script src="data/monsters/region-1/spider_cave.js?v=77"></script>
+    <script src="data/monsters/region-1/wolf_den.js?v=77"></script>
+    <script src="data/monsters/region-1/blighted_swamp.js?v=77"></script>
+    <script src="data/monsters/region-2/grizzly_hills.js?v=77"></script>
+    <script src="data/monsters/region-2/giants_pass.js?v=77"></script>
+    <script src="data/monsters/region-2/twisted_forest.js?v=77"></script>
+    <script src="data/monsters/region-3/dragon_peak.js?v=77"></script>
+    <script src="data/monsters/misc.js?v=77"></script>
+    <script src="data/monsters/areas.js?v=77"></script>
+    <script src="data/monsters/monsters.js?v=77"></script>
 
-    <script src="data/items/sprites.js?v=36"></script>
+    <script src="data/items/sprites.js?v=77"></script>
 
-    <script src="data/events_data.js?v=36"></script>
-    <script src="data/level_rewards.js?v=36"></script>
+    <script src="data/events_data.js?v=77"></script>
+    <script src="data/talents.js?v=77"></script>
 
     <!-- Events -->
-    <script src="events/alchemist.js?v=36"></script>
-    <script src="events/starting.js?v=36"></script>
-    <script src="events/rest.js?v=36"></script>
-    <script src="events/trap.js?v=36"></script>
-    <script src="events/fishing.js?v=36"></script>
-    <script src="events/treasure.js?v=36"></script>
-    <script src="events/shop.js?v=36"></script>
-    <script src="events/monster.js?v=36"></script>
-    <script src="events/blacksmith.js?v=36"></script>
-    <script src="events/sharpen.js?v=36"></script>
-    <script src="events/armorsmith.js?v=36"></script>
-    <script src="events/forge.js?v=36"></script>
-    <script src="events/weapon_merchant.js?v=36"></script>
-    <script src="events/shrine.js?v=36"></script>
-    <script src="events/TreasureRoom.js?v=36"></script>
+    <script src="events/alchemist.js?v=77"></script>
+    <script src="events/starting.js?v=77"></script>
+    <script src="events/rest.js?v=77"></script>
+    <script src="events/trap.js?v=77"></script>
+    <script src="events/fishing.js?v=77"></script>
+    <script src="events/treasure.js?v=77"></script>
+    <script src="events/shop.js?v=77"></script>
+    <script src="events/monster.js?v=77"></script>
+    <script src="events/blacksmith.js?v=77"></script>
+    <script src="events/sharpen.js?v=77"></script>
+    <script src="events/armorsmith.js?v=77"></script>
+    <script src="events/forge.js?v=77"></script>
+    <script src="events/weapon_merchant.js?v=77"></script>
+    <script src="events/shrine.js?v=77"></script>
+    <script src="events/TreasureRoom.js?v=77"></script>
 
-    <script src="events/relic_room.js?v=36"></script>
+    <script src="events/relic_room.js?v=77"></script>
     <!-- UI -->
-    <script src="game/ui/CacheManager.js?v=36"></script>
-    <script src="game/ui/InventoryUI.js?v=36"></script>
-    <script src="game/ui/EquipmentUI.js?v=36"></script>
-    <script src="game/ui/StatsUI.js?v=36"></script>
-    <script src="game/ui/CombatUI.js?v=36"></script>
-    <script src="game/ui/AreaUI.js?v=36"></script>
-    <script src="game/ui/TooltipManager.js?v=36"></script>
-    <script src="game/ui/SplatUI.js?v=36"></script>
-    <script src="game/ui/RoundUI.js?v=36"></script>
-    <script src="game/ui/RelicsUI.js?v=36"></script>
-    <script src="game/ui/EndUI.js?v=36"></script>
-    <script src="game/ui/AnimationUI.js?v=36"></script>
-    <script src="game/ui/IconArt.js?v=36"></script>
-    <script src="game/ui/ActorArt.js?v=36"></script>
-    <script src="game/ui/MonsterArt.js?v=36"></script>
-    <script src="game/ui/HeroArt.js?v=36"></script>
-    <script src="game/ui/StageUI.js?v=36"></script>
-    <script src="game/ui/MapUI.js?v=36"></script>
-    <script src="game/ui/PickUI.js?v=36"></script>
-    <script src="game/ui/ItemRow.js?v=36"></script>
-    <script src="game/ui/StoreUI.js?v=36"></script>
-    <script src="game/ui/ResultUI.js?v=36"></script>
-    <script src="game/ui/UpgradeUI.js?v=36"></script>
-    <script src="game/ui/PanelsUI.js?v=36"></script>
-    <script src="game/ui/ItemSheetUI.js?v=36"></script>
-    <script src="game/ui/QuickBarUI.js?v=36"></script>
-    <script src="game/ui/DebugUI.js?v=36"></script>
-    <script src="game/ui.js?v=36"></script>
+    <script src="game/ui/CacheManager.js?v=77"></script>
+    <script src="game/ui/InventoryUI.js?v=77"></script>
+    <script src="game/ui/EquipmentUI.js?v=77"></script>
+    <script src="game/ui/StatsUI.js?v=77"></script>
+    <script src="game/ui/CombatUI.js?v=77"></script>
+    <script src="game/ui/AreaUI.js?v=77"></script>
+    <script src="game/ui/TooltipManager.js?v=77"></script>
+    <script src="game/ui/SplatUI.js?v=77"></script>
+    <script src="game/ui/RoundUI.js?v=77"></script>
+    <script src="game/ui/RelicsUI.js?v=77"></script>
+    <script src="game/ui/EndUI.js?v=77"></script>
+    <script src="game/ui/AnimationUI.js?v=77"></script>
+    <script src="game/ui/IconArt.js?v=77"></script>
+    <script src="game/ui/ActorArt.js?v=77"></script>
+    <script src="game/ui/MonsterArt.js?v=77"></script>
+    <script src="game/ui/HeroArt.js?v=77"></script>
+    <script src="game/ui/SceneArt.js?v=77"></script>
+    <script src="game/ui/AreaArt.js?v=77"></script>
+    <script src="game/ui/StageUI.js?v=77"></script>
+    <script src="game/ui/MapUI.js?v=77"></script>
+    <script src="game/ui/PickUI.js?v=77"></script>
+    <script src="game/ui/TalentUI.js?v=77"></script>
+    <script src="game/ui/ItemRow.js?v=77"></script>
+    <script src="game/ui/StoreArt.js?v=77"></script>
+    <script src="game/ui/StoreUI.js?v=77"></script>
+    <script src="game/ui/ResultUI.js?v=77"></script>
+    <script src="game/ui/WorkshopArt.js?v=77"></script>
+    <script src="game/ui/UpgradeUI.js?v=77"></script>
+    <script src="game/ui/PanelsUI.js?v=77"></script>
+    <script src="game/ui/ItemSheetUI.js?v=77"></script>
+    <script src="game/ui/QuickBarUI.js?v=77"></script>
+    <script src="game/ui/DebugUI.js?v=77"></script>
+    <script src="game/ui.js?v=77"></script>
 
     <!-- Game -->
-    <script src="game/combat.js?v=36"></script>
-    <script src="game/AreaMap.js?v=36"></script>
-    <script src="game/game.js?v=36"></script>
-    <script src="game/loot.js?v=36"></script>
-    <script src="game/log.js?v=36"></script>
-    <script src="game/player.js?v=36"></script>
+    <script src="game/combat.js?v=77"></script>
+    <script src="game/AreaMap.js?v=77"></script>
+    <script src="game/game.js?v=77"></script>
+    <script src="game/loot.js?v=77"></script>
+    <script src="game/log.js?v=77"></script>
+    <script src="game/player.js?v=77"></script>
     <script> 
       document.addEventListener('DOMContentLoaded', () => { window.game = new Game(); window.game.start(); });
     </script>

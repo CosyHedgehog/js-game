@@ -6,7 +6,7 @@ class QuickBarUI {
     constructor(ui) {
         this.ui = ui;
         this.element = document.getElementById('quick-bar');
-        this.kinds = [];
+        this.movedAt = 0;
         this.buttons = {};
         this.element.addEventListener('click', (event) => {
             const button = event.target.closest('button');
@@ -16,30 +16,53 @@ class QuickBarUI {
 
     /** Called when a fight begins. */
     start() {
-        this.kinds = [];
         this.buttons = {};
-        this.element.innerHTML = '';
+        this.movedAt = 0;
+        this.element.innerHTML = [['food', 'Food'], ['potions', 'Potions']].map(([id, name]) => `
+            <div class="quick-group" data-group="${id}" role="group" aria-label="${name}" hidden>
+                <div class="quick-label">${name}<span class="quick-wait"></span></div>
+                <div class="quick-row"></div>
+            </div>`).join('');
         this.element.scrollLeft = 0;
         this.update();
     }
 
     /** Runs many times a second, so the page is only touched when something has changed. */
     update() {
-        const { player } = this.ui.game;
-        const carried = player.inventory.filter(item => item?.type === 'consumable' && item.useAction);
+        const carried = this.ui.game.player.inventory.filter(item => item?.type === 'consumable' && item.useAction);
+        const kinds = carried.filter((item, index) => carried.findIndex(other => other.id === item.id) === index)
+            .sort((a, b) => this.getOrder(a) - this.getOrder(b));
 
-        // A kind that runs out keeps its place until the fight ends, so the others never move under your finger.
-        carried.forEach(item => { if (!this.kinds.some(kind => kind.id === item.id)) this.kinds.push(item); });
-        this.kinds.sort((a, b) => this.getOrder(a) - this.getOrder(b));
+        // A kind that has run out leaves the row.
+        Object.keys(this.buttons).filter(id => !kinds.some(kind => kind.id === id)).forEach(id => {
+            this.buttons[id].remove();
+            delete this.buttons[id];
+            this.movedAt = performance.now();
+        });
 
-        this.element.hidden = this.kinds.length === 0;
-        this.kinds.forEach((kind, position) => {
+        this.element.hidden = kinds.length === 0;
+        this.element.querySelectorAll('.quick-group').forEach(group => {
+            const isPotions = group.dataset.group === 'potions';
+            this.updateGroup(group, kinds.filter(kind => Boolean(kind.isPotion) === isPotions), carried);
+        });
+    }
+
+    updateGroup(group, kinds, carried) {
+        group.hidden = kinds.length === 0;
+        if (group.hidden) return;
+
+        const wait = this.getWait(kinds[0]);
+        const label = group.querySelector('.quick-wait');
+        if (label.textContent !== wait) label.textContent = wait;
+
+        const row = group.querySelector('.quick-row');
+        kinds.forEach((kind, position) => {
             const button = this.buttons[kind.id] ??= this.createButton(kind);
-            if (this.element.children[position] !== button) this.element.insertBefore(button, this.element.children[position] || null);
+            if (row.children[position] !== button) row.insertBefore(button, row.children[position] || null);
 
             const count = carried.filter(item => item.id === kind.id).length;
             const blocked = this.getBlockedReason(kind);
-            const drawing = [count, blocked, this.getWait(kind), this.getEffect(kind)].join('|');
+            const drawing = [count, blocked, this.getEffect(kind)].join('|');
             if (button.dataset.drawing === drawing) return;
             button.dataset.drawing = drawing;
 
@@ -49,7 +72,7 @@ class QuickBarUI {
             button.setAttribute('aria-label', `${kind.useAction} ${kind.name}, ${count} left${blocked ? `. ${blocked}` : ''}`);
             button.querySelector('.quick-count').textContent = count;
             button.querySelector('.quick-effect').innerHTML = this.getEffect(kind);
-            button.querySelector('.quick-note').textContent = count ? blocked || this.getWait(kind) : '';
+            button.querySelector('.quick-note').textContent = blocked;
         });
     }
 
@@ -62,6 +85,9 @@ class QuickBarUI {
     }
 
     use(id) {
+        // When a kind runs out the others slide over, so a quick second tap must not use the wrong one.
+        if (performance.now() - this.movedAt < 400) return;
+
         const index = this.ui.game.player.inventory.findIndex(item => item?.id === id);
         if (index !== -1) this.ui.game.handleUseItem(index);
         this.update();
@@ -70,7 +96,6 @@ class QuickBarUI {
     /** A word or two on why it can't be used right now, or an empty string. */
     getBlockedReason(kind) {
         const { player } = this.ui.game;
-        if (!player.inventory.some(item => item?.id === kind.id)) return 'None left';
         if (player.isStunned) return 'Stunned';
         if (kind.healAmount && player.health >= player.getMaxHealth()) return 'Full health';
         return '';
@@ -79,17 +104,19 @@ class QuickBarUI {
     /** Eating holds up the hero's next attack. Potions don't, and nor does eating before the fight starts. */
     getWait(kind) {
         const { player, currentCombat } = this.ui.game;
-        if (kind.isPotion || player.hasRelic('relic_no_eat_delay') || !currentCombat?.isStarted) return '';
+        if (kind.isPotion || player.feastReady || player.hasRelic('relic_no_eat_delay') || !currentCombat?.isStarted) return '';
         return '2s delay';
     }
 
-    getEffect({ id, healAmount, healOverTime, stats = {} }) {
-        const bonus = id.includes('fish') && this.ui.game.player.hasRelic('relic_fish_heal_bonus') ? 1 : 0;
-        if (healAmount) return `+${healAmount + bonus} ${Icons.stat('health')}`;
+    getEffect(kind) {
+        const { id, healAmount, healOverTime, isPotion, stats = {} } = kind;
+        const { player } = this.ui.game;
+        const bonus = id.includes('fish') && player.hasRelic('relic_fish_heal_bonus') ? 1 : 0;
+        if (healAmount) return `+${healAmount + bonus + (!isPotion && player.feastReady ? Player.FEAST_BONUS : 0)} ${Icons.stat('health')}`;
         if (healOverTime) return `+${healOverTime.heal * healOverTime.duration / healOverTime.interval} ${Icons.stat('health')}`;
-        if (stats.tempAttack) return `+${stats.tempAttack} ${Icons.stat('attack')}`;
-        if (stats.tempDefense) return `+${stats.tempDefense} ${Icons.stat('defense')}`;
-        if (stats.tempSpeed) return `-${stats.tempSpeed}s ${Icons.stat('speed')}`;
+        if (stats.tempAttack) return `+${player.getPotionBoost(kind, 'tempAttack')} ${Icons.stat('attack')}`;
+        if (stats.tempDefense) return `+${player.getPotionBoost(kind, 'tempDefense')} ${Icons.stat('defense')}`;
+        if (stats.tempSpeed) return `-${player.getPotionBoost(kind, 'tempSpeed')}s ${Icons.stat('speed')}`;
         return '';
     }
 

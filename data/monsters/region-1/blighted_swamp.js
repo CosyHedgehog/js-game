@@ -30,18 +30,18 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
     'globulus': {
         name: 'Globulus',
         icon: '🦠',
-        health: 20,
+        health: 12, // Low, because the coat is the real fight
         attack: 4,
-        defense: 3,
+        defense: 2,
         speed: 2.2,
         goldDrop: [5, 15],
         isMiniBoss: true,
-        slimeCoat: 5, // Damage the coat soaks up before it breaks
+        slimeCoat: 12, // Damage the coat soaks up before it breaks
         coatRegrowSeconds: 12, // Counted from when it breaks, so any hero can get through in the end
         description: "A large, quivering mass of corrosive ooze.",
-        mechanics: "A slime coat soaks up 5 damage before he can be hurt. It grows back 12 seconds after you break it.",
+        mechanics: "A thick slime coat soaks up 12 damage, but he is weak underneath. It grows back 12 seconds after you break it.",
         mechanicTooltips: {
-            coated: "The slime coat soaks up damage. Break it to hurt him.",
+            coated: "The slime coat soaks up damage. Break it to reach the weak slime inside.",
             bare: "COAT BROKEN! Hurt him before it grows back."
         },
         lootTable: [

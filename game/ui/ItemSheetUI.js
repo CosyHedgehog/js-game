@@ -42,10 +42,6 @@ class ItemSheetUI {
         const { item, index } = this;
         const blocked = Boolean(this.getBlockedReason());
 
-        if (game.state === 'shop') {
-            return [{ label: `Sell for ${item.value || 0} gold`, primary: true, run: () => game.handleSellItem(index) }];
-        }
-
         const actions = [];
         const station = this.ui.upgradeUI.offers(item);
         if (station) actions.push({ label: 'Choose to improve', primary: true, run: () => { this.ui.upgradeUI.choose(item); this.ui.panels.close(); } });

@@ -124,55 +124,43 @@ class InventoryUI {
                     }
                 }
 
-                if (this.ui.game.state === 'shop') {
-                    const sellPrice = item.value || 0;
-                    originalActionText = `[Sell: ${sellPrice} Gold]`;
+                if (item.type === 'weapon' || item.type === 'armor' || item.type === 'ring') {
+                    originalActionText = isEquipped ? '[Unequip]' : '[Equip]';
                     originalClickHandler = (event) => {
                         event.stopPropagation();
-                        this.ui.game.handleSellItem(index);
-                        this.ui.createDamageSplat(`.inventory-slot[data-index="${index}"]`, sellPrice + "G", 'sell');
+                        if (isEquipped) {
+                            this.ui.game.handleUnequipItem(index);
+                        } else {
+                            this.ui.game.handleEquipItem(index);
+                        }
                         this.ui.hideTooltip(this.ui.itemTooltip);
                     };
-                    slot.classList.add('shop-sellable');
+                } else if (item.type === 'consumable' && item.useAction) {
+                    originalActionText = `[${item.useAction}]`;
+                    originalClickHandler = (event) => {
+                        event.stopPropagation();
+                        this.ui.game.handleUseItem(index);
+                        this.ui.hideTooltip(this.ui.itemTooltip);
+                    };
                 } else {
-                    if (item.type === 'weapon' || item.type === 'armor' || item.type === 'ring') {
-                        originalActionText = isEquipped ? '[Unequip]' : '[Equip]';
-                        originalClickHandler = (event) => {
-                            event.stopPropagation();
-                            if (isEquipped) {
-                                this.ui.game.handleUnequipItem(index);
-                            } else {
-                                this.ui.game.handleEquipItem(index);
-                            }
-                            this.ui.hideTooltip(this.ui.itemTooltip);
-                        };
-                    } else if (item.type === 'consumable' && item.useAction) {
-                        originalActionText = `[${item.useAction}]`;
-                        originalClickHandler = (event) => {
-                            event.stopPropagation();
-                            this.ui.game.handleUseItem(index);
-                            this.ui.hideTooltip(this.ui.itemTooltip);
-                        };
-                    } else {
-                        originalActionText = '[No Action]';
-                        slot.style.cursor = 'default';
-                    }
-
-                    let tooltipContent = '';
-                    if (originalActionText) {
-                        tooltipContent += `<div class="tooltip-action">${originalActionText}</div>`;
-                    }
-                    tooltipContent += `<div class="tooltip-item-name">${item.name}</div>`;
-                    tooltipContent += item.description || 'No description';
-
-                    slot.addEventListener('mouseenter', (e) => {
-                        let currentTooltipContent = '';
-                        currentTooltipContent += `<div class="tooltip-item-name">${item.name}</div>`;
-                        currentTooltipContent += item.description || 'No description';
-
-                        this.ui.showTooltip(currentTooltipContent.replace(/\n/g, '<br>'), this.ui.itemTooltip, e);
-                    });
+                    originalActionText = '[No Action]';
+                    slot.style.cursor = 'default';
                 }
+
+                let tooltipContent = '';
+                if (originalActionText) {
+                    tooltipContent += `<div class="tooltip-action">${originalActionText}</div>`;
+                }
+                tooltipContent += `<div class="tooltip-item-name">${item.name}</div>`;
+                tooltipContent += item.description || 'No description';
+
+                slot.addEventListener('mouseenter', (e) => {
+                    let currentTooltipContent = '';
+                    currentTooltipContent += `<div class="tooltip-item-name">${item.name}</div>`;
+                    currentTooltipContent += item.description || 'No description';
+
+                    this.ui.showTooltip(currentTooltipContent.replace(/\n/g, '<br>'), this.ui.itemTooltip, e);
+                });
 
                 let isItemStunned = false;
                 if (this.ui.game.state === 'combat' && this.ui.game.player.isStunned) {

@@ -18,6 +18,7 @@ class UI {
         this.animationUI = new AnimationUI(this);
         this.startingUI = new Starting(this);
         this.relicsUI = new RelicsUI(this);
+        this.talentUI = new TalentUI(this);
         this.stage = new StageUI(this);
         this.itemSheet = new ItemSheetUI(this);
         this.panels = new PanelsUI(this);
@@ -65,6 +66,7 @@ class UI {
     showCoatHit(soaked) { this.splatUI.render('.enemy-side', `Coat -${soaked}`, 'coat'); this.stage.hit('enemy'); }
     createDamageSplat(selector, amount, type = 'damage', blocked = 0, fullBlock = false) { this.splatUI.render(selector, amount, type, blocked, fullBlock); }
     renderPick(choice) { this.panels.close(); this.pickUI.render(choice); }
+    renderTalents(screen) { this.panels.close(); this.talentUI.render(screen); }
     renderUpgrade(station) { this.panels.close(); this.upgradeUI.render(station); }
     renderStore(store) { this.panels.close(); this.storeUI.render(store); }
     renderResult(result) { this.panels.close(); this.resultUI.render(result); }
@@ -88,6 +90,9 @@ class UI {
     formatItemDescription(item) {
         if (!item) return '';
         let desc = item.description || 'No description available.';
+        const boost = item.isPotion && Object.keys(item.stats || {}).find(stat => stat.startsWith('temp'));
+        if (boost && this.game.player.hasTalent('strong_brew')) desc += `\nStrong Brew: ${boost === 'tempSpeed' ? '0.1s' : '1'} extra.`;
+        if (item.isWorn) desc += '\nWorn: it will break next time.';
         const levelReq = item.levelRequirement;
 
         if (levelReq !== undefined) {

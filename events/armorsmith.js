@@ -7,13 +7,14 @@ class Armoury {
 
     handle() {
         this.game.addLog("You find an armourer's tools. You can improve one piece of armour.");
-        this.ui.renderUpgrade({ title: 'Armour Station', modes: [this.mode], usesHammer: true });
+        this.ui.renderUpgrade({ title: 'Armour Station', place: 'armour', modes: [this.mode], usesHammer: true });
     }
 
     get mode() {
         const { player } = this.game;
         return {
             name: 'Armour',
+            work: 'hammer',
             hint: 'Improve one piece of armour.',
             empty: 'You have no armour to improve.',
             choices: () => player.inventory.flatMap((item, index) => item?.type === 'armor' ? [{ item, indexes: [index] }] : []),
@@ -29,6 +30,7 @@ class Armoury {
         const after = before + add;
         return {
             name,
+            kind: name.toLowerCase(),
             done,
             picture: Icons.stat(icon),
             blocked: item[`is${done}`] && `Already ${done.toLowerCase()}`,

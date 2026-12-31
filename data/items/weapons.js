@@ -7,13 +7,13 @@ const WEAPONS = {
     },
     'iron_dagger': {
         id: 'iron_dagger', name: 'Iron Dagger', type: 'weapon', slot: 'weapon', hands: 1, rarity: 'uncommon',
-        stats: { attack: 2 }, speed: 1.5, value: 9, levelRequirement: 3,
-        description: 'A standard iron dagger.\nLevel Required: 3\n⚔️Attack +2\n⚡Speed: 1.5s\n1-Handed'
+        stats: { attack: 2 }, speed: 1.5, value: 9, levelRequirement: 2,
+        description: 'A standard iron dagger.\nLevel Required: 2\n⚔️Attack +2\n⚡Speed: 1.5s\n1-Handed'
     },
     'steel_dagger': {
         id: 'steel_dagger', name: 'Steel Dagger', type: 'weapon', slot: 'weapon', hands: 1, rarity: 'rare',
-        stats: { attack: 3 }, speed: 1.5, value: 14, levelRequirement: 5,
-        description: 'A fine steel dagger.\nLevel Required: 5\n⚔️Attack +3\n⚡Speed: 1.5s\n1-Handed'
+        stats: { attack: 3 }, speed: 1.5, value: 14, levelRequirement: 4,
+        description: 'A fine steel dagger.\nLevel Required: 4\n⚔️Attack +3\n⚡Speed: 1.5s\n1-Handed'
     },
     // swords
     'wooden_sword': {

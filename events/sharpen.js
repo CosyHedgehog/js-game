@@ -7,13 +7,14 @@ class Sharpen {
 
     handle() {
         this.game.addLog('You find a sharpening stone. You can improve one weapon.');
-        this.ui.renderUpgrade({ title: 'Weapon Station', modes: [this.mode], usesHammer: true });
+        this.ui.renderUpgrade({ title: 'Weapon Station', place: 'weapons', modes: [this.mode], usesHammer: true });
     }
 
     get mode() {
         const { player } = this.game;
         return {
             name: 'Weapons',
+            work: 'grind',
             hint: 'Improve one weapon.',
             empty: 'You have no weapon to improve.',
             choices: () => player.inventory.flatMap((item, index) => item?.type === 'weapon' ? [{ item, indexes: [index] }] : []),
@@ -25,6 +26,7 @@ class Sharpen {
         const attack = item.stats.attack || 0;
         return {
             name: 'Sharpen',
+            kind: 'sharpen',
             done: 'Sharpened',
             picture: Icons.stat('attack'),
             blocked: item.isSharpened && 'Already sharpened',
@@ -45,6 +47,7 @@ class Sharpen {
         const quicker = Math.max(0.1, speed - 0.5);
         return {
             name: 'Hone',
+            kind: 'hone',
             done: 'Honed',
             picture: Icons.stat('speed'),
             blocked: item.isHoned ? 'Already honed' : quicker === speed && 'As quick as it gets',

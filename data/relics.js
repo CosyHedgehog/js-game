@@ -1,11 +1,4 @@
 const RELICS = {
-    'relic_starting': {
-        id: 'relic_starting',
-        name: 'Adventurer\'s Relic',
-        description: '+1 Attack and +1 Defense',
-        rarity: 'common',
-        emoji: '🎒'
-    },
     'relic_sword_atk': {
         id: 'relic_sword_atk',
         name: 'Sharpened Whetstone',
