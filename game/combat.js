@@ -29,11 +29,12 @@ class Combat {
         this.game = game;
         this.ui = ui;
 
-        // What the hero's talents have done so far in this fight.
-        this.hasHit = false;
-        this.hasBraced = false;
+        // What the hero's talents have done so far in this fight. The first two count uses left, which a link can add to.
+        this.openingStrikes = player.hasTalent('opening_strike') ? 1 : 0;
+        this.braces = player.hasTalent('brace') ? 1 : 0;
+        this.usedRiposte = false;
+        this.mealReady = false;
         this.counterReady = false;
-        this.pressOn = false;
         this.hasEaten = false;
         this.usedLastStand = false;
         this.safeSeconds = 0;
@@ -71,6 +72,7 @@ class Combat {
         if (speedControls) {
             speedControls.classList.add('hidden');
         }
+        document.querySelector('.combat-controls')?.classList.remove('is-empty');
 
         if (startBtn) {
             startBtn.classList.remove('hidden');
@@ -103,7 +105,10 @@ class Combat {
     startCombat() {
         this.isStarted = true;
         document.getElementById('combat-start-button')?.classList.add('hidden');
-        document.querySelector('.combat-speed-controls')?.classList.remove('hidden');
+        // Pause and speed are only for fights started from the Debug menu.
+        const isTest = Boolean(window.debugMenu?.stash);
+        document.querySelector('.combat-speed-controls')?.classList.toggle('hidden', !isTest);
+        document.querySelector('.combat-controls')?.classList.toggle('is-empty', !isTest);
         this.game.addLog("The fight begins!");
         this.ui.stage.say('');
     }
@@ -384,8 +389,7 @@ class Combat {
             this.playerAttack();
             playerActed = true;
             this.ui.stage.landed('player');
-            this.player.attackTimer = Math.max(0.2, this.player.getAttackSpeed() - (this.pressOn ? 0.3 : 0));
-            this.pressOn = false;
+            this.player.attackTimer = this.player.getAttackSpeed();
             if (this.isOver) return; // A slain enemy doesn't get one last hit.
         }
 
@@ -413,6 +417,16 @@ class Combat {
         const { name } = Talents.find(id);
         this.ui.createDamageSplat(side, name, 'talent');
         this.game.addLog(`<span style="color: #ecc26a; font-weight: bold;">${name}!</span> ${effect}`);
+    }
+
+    /** Called by the hero when they eat, but not when they drink a potion. */
+    ate() {
+        if (!this.hasEaten && this.player.hasTalent('hearty_meal')) {
+            this.braces++;
+            this.showTalent('hearty_meal', '.player-side', 'Brace is ready again.');
+        }
+        this.hasEaten = true;
+        if (this.player.hasTalent('hunters_meal')) this.mealReady = true;
     }
 
     /** Called by the hero when Last Stand saves them. */
@@ -452,19 +466,21 @@ class Combat {
         }
 
         if (damageDealt > 0) {
-            if (!this.hasHit && this.player.hasTalent('opening_strike')) {
+            if (this.openingStrikes > 0) {
+                this.openingStrikes--;
                 damageDealt += 2;
                 this.showTalent('opening_strike', '.enemy-side', '2 extra damage.');
             }
-            this.hasHit = true;
             if (this.counterReady) {
                 damageDealt += 1;
                 this.counterReady = false;
                 this.showTalent('counter', '.enemy-side', '1 extra damage.');
             }
-        } else if (actualBlocked > 0 && this.player.hasTalent('press_on')) {
-            this.pressOn = true;
-            this.showTalent('press_on', '.player-side', 'Your next attack comes 0.3s sooner.');
+            if (this.mealReady) {
+                damageDealt += 1;
+                this.mealReady = false;
+                this.showTalent('hunters_meal', '.enemy-side', '1 extra damage.');
+            }
         }
 
         // Relic: Execute monsters at 10% or less health
@@ -571,11 +587,16 @@ class Combat {
         let actualBlocked = Math.min(enemyAttackRoll, finalPlayerDefenseRoll);
         let damageDealt = this.softenHit(Math.max(0, enemyAttackRoll - finalPlayerDefenseRoll));
 
-        if (damageDealt > 0 && !this.hasBraced && this.player.hasTalent('brace')) {
-            this.hasBraced = true;
+        if (damageDealt > 0 && this.braces > 0) {
+            this.braces--;
             const braced = Math.min(2, damageDealt);
             damageDealt -= braced;
-            this.showTalent('brace', '.player-side', `The first hit does ${braced} less damage.`);
+            this.showTalent('brace', '.player-side', `The hit does ${braced} less damage.`);
+            if (!this.usedRiposte && this.player.hasTalent('riposte')) {
+                this.usedRiposte = true;
+                this.openingStrikes++;
+                this.showTalent('riposte', '.enemy-side', 'Opening Strike is ready again.');
+            }
         }
         damageDealt = this.player.loseHealth(damageDealt);
         if (damageDealt === 0) actualBlocked = enemyAttackRoll;
@@ -764,6 +785,11 @@ class Combat {
                 else if (this.enemy.difficulty === 'hard') xpGain = 3;
             }
             
+            if (this.player.isTrophy(this.enemy)) {
+                xpGain += 1;
+                this.showTalent('trophy_hunter', '.player-side', '1 extra XP.');
+            }
+
             // TOTAL XP = xpGain + 1 (for node completion)
             const totalXp = xpGain + 1;
             
@@ -806,9 +832,11 @@ class Combat {
             }
 
             if (this.enemy.lootTable && this.enemy.lootTable.length > 0) {
-                this.enemy.lootTable.forEach(loot => {
-                    if (loot.itemId === 'gold') return;
-                    if (Math.random() < loot.chance) {
+                this.enemy.lootTable.forEach(entry => {
+                    // Most entries are rolled on their own. A `oneOf` entry gives one of its things at most.
+                    let roll = Math.random();
+                    const loot = (entry.oneOf || [entry]).find(({ chance }) => (roll -= chance) < 0);
+                    if (loot) {
                         let chosenItemId = null;
 
                         if (loot.itemTier) {

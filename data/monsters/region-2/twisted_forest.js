@@ -34,7 +34,7 @@ const TWISTED_FOREST_MONSTER_DATA = {
         attack: 4, 
         defense: 5, 
         speed: 3.0,
-        goldDrop: [5, 15],
+        goldDrop: [2, 6],
         isMiniBoss: true,
         description: "A massive tree-like creature, its form shifting between thorny defense and resilient regeneration.",
         mechanics: "Changes form every 15 seconds. Thorny: you take 1 damage each time you attack. Healing: he heals 1 health every 3 seconds.",
@@ -51,11 +51,8 @@ const TWISTED_FOREST_MONSTER_DATA = {
             regenerate: "Regenerating: Heals 1 health every 3 seconds."
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 1.00 },
-            { itemTier: 'commonItem', chance: 0.10 },
-            { itemTier: 'uncommonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.60 },
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.10 }, { itemTier: 'uncommonItem', chance: 0.30 }, { itemTier: 'rareItem', chance: 0.60 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.10 }, { itemTier: 'uncommonFood', chance: 0.40 }] },
         ]
     },
 }; 

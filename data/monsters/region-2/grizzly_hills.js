@@ -34,7 +34,7 @@ const GRIZZLY_HILLS_MONSTER_DATA = {
         attack: 5, 
         defense: 6, 
         speed: 2.2, 
-        goldDrop: [15, 30],
+        goldDrop: [6, 12],
         isMiniBoss: true,
         enrageThreshold: 0.3,
         enrageAttackMultiplier: 3,
@@ -45,13 +45,9 @@ const GRIZZLY_HILLS_MONSTER_DATA = {
             enraged: "ENRAGED! Attacks deal triple damage!"
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 1.00 },
-            { itemTier: 'commonItem', chance: 0.10 },
-            { itemTier: 'uncommonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.60 },
-            { itemId: 'greater_attack_potion', chance: 0.25 },
-            { itemId: 'ring_of_might', chance: 0.05 }
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.10 }, { itemTier: 'uncommonItem', chance: 0.30 }, { itemTier: 'rareItem', chance: 0.60 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.10 }, { itemTier: 'uncommonFood', chance: 0.30 }, { itemId: 'greater_attack_potion', chance: 0.10 }] },
+            { itemId: 'ring_of_might', chance: 0.05 },
         ]
     }
 }; 

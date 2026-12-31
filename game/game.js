@@ -84,12 +84,12 @@ class Game {
         this.player.equipItem(0);
         this.player.equipItem(3);
         this.player.gold = 0;
-                this.player.levelUpsToSpend = 1; // Every run starts with a talent.
+        this.player.levelUpsToSpend = 1; // Every run starts with a talent, picked once the first area is known.
 
         this.ui.gameScreen?.classList.remove('hidden');
         this.ui.renderAll();
-        this.addLog("Your adventure begins. Choose your first talent.");
-        this.showLevelUp();
+        this.addLog("Your adventure begins.");
+        this.enterFirstArea();
     }
 
     enterFirstArea() {
@@ -223,7 +223,7 @@ class Game {
         this.continueJourney();
     }
 
-    /** Shows the talent tree for each new level, then goes on to the next round or area. */
+    /** Shows the talent wheel for each new level, then goes on to the next round or area. */
     continueJourney() {
         if (this.player.levelUpsToSpend > 0) {
             this.showLevelUp();
@@ -276,27 +276,38 @@ class Game {
         this.beginRound();
     }
 
-    /** Lets the player spend a talent point: one at the start of a run, and one for each new level. */
+    /** Lets the player spend a talent point: one at the start of a run, and one for each new level, which is celebrated first. */
     showLevelUp() {
         const { player } = this;
         if (!player.levelUpsToSpend) return this.continueJourney();
         const level = player.level - player.levelUpsToSpend + 1;
         const isStart = level === 1;
-        const goOn = () => isStart ? this.enterFirstArea() : this.continueJourney();
+        const area = AREA_CONFIG[0].areas[this.currentArea];
         const unlocksGear = Object.values(ITEMS).some(item => item.levelRequirement === level);
 
         this.state = 'level_up';
-        this.ui.renderTalents({
-            title: isStart ? 'Choose your first talent' : `Level ${level}!`,
-            text: isStart ? 'You start with <b>1 talent point</b>, and earn another at every level.' : `<b>1 talent point</b> to spend, and you gained +${LEVEL_UP_HEALTH} max health.${unlocksGear ? ` You can also wear level ${level} gear now.` : ''}`,
+        const pickTalent = () => this.ui.renderTalents({
+            title: isStart ? 'Choose your first talent' : 'Choose a talent',
+            text: isStart ? `<b>${area.name}:</b> ${area.tooltip}` : `You have <b>1 talent point</b> to spend for reaching level ${level}.`,
             onLearn: (talent) => {
                 player.levelUpsToSpend--;
-                if (!talent) return goOn();
+                if (!talent) return this.continueJourney();
                 player.talents.add(talent.id);
                 this.addLog(`<span style="color: #ecc26a; font-weight: bold;">Learned ${talent.name}.</span> ${talent.description}`);
                 this.ui.renderAll();
-                this.ui.talentUI.celebrate(goOn);
+                this.ui.talentUI.celebrate(() => this.continueJourney());
             }
+        });
+        if (isStart) return pickTalent();
+
+        this.ui.renderLevelUp({
+            level,
+            gains: [
+                `${Icons.stat('health')} +${LEVEL_UP_HEALTH} max health`,
+                ...(unlocksGear ? [`${Icons.stat('defense')} Level ${level} gear unlocked`] : []),
+                `${Icons.stat('special')} 1 talent point`
+            ],
+            onDone: pickTalent
         });
     }
 
@@ -308,13 +319,17 @@ class Game {
         this.showMap();
     }
 
-    enterLootState(gold, items, title = 'Loot') {
+    /**
+     * `scene` says how it was found: { from, kind, doing }. `from` is "fight", "chest" or "catch", `kind` is which chest
+     * or how it was caught (see LootArt.js), and `doing` is said while the hero is busy with it.
+     */
+    enterLootState(gold, items, title = 'Loot', scene = { from: 'fight' }) {
         items.forEach(item => {
             if (item.selected === undefined) {
                 item.selected = true;
             }
         });
-        this.pendingLoot = { gold, items, title, goldFound: gold };
+        this.pendingLoot = { gold, items, title, scene, goldFound: gold };
         this.state = 'looting';
         this.addLog("Examining loot...");
         new Loot(this, this.ui).handle(this.pendingLoot);
@@ -349,10 +364,7 @@ class Game {
         // Refresh the loot UI to show remaining items/update buttons
         new Loot(this, this.ui).handle(this.pendingLoot);
 
-        // If all loot was successfully taken, automatically continue
-        if (this.isAllLootCollected()) {
-            this.continueLoot();
-        }
+        if (this.isAllLootCollected()) this.finishLoot();
     }
 
     /** Shows the map of the current area, with the hero standing where this round starts. */
@@ -574,13 +586,18 @@ class Game {
         }
     }
 
+    /** Shops pay half of what an item is worth. Kept below the merchant's best discount, so reselling never makes a profit. */
+    sellPriceOf(item) {
+        return Math.ceil((item.value || 0) / 2);
+    }
+
     handleSellItem(inventoryIndex) {
         if (this.state !== 'shop') return;
 
         const item = this.player.inventory[inventoryIndex];
         if (!item) return;
 
-        const sellPrice = item.value || 0;
+        const sellPrice = this.sellPriceOf(item);
         this.player.unequipItem(inventoryIndex);
         this.player.removeItem(inventoryIndex); this.player.addGold(sellPrice);
         this.addLog(`You sold ${item.name} for ${sellPrice} gold.`);
@@ -678,11 +695,13 @@ class Game {
         // Refresh the loot UI regardless of success to update button states etc.
         new Loot(this, this.ui).handle(this.pendingLoot);
 
-        // Check if all loot is now collected after taking this item
-        if (this.isAllLootCollected()) {
-            // If everything is taken, automatically proceed
-            this.continueLoot(); 
-        }
+        if (this.isAllLootCollected()) this.finishLoot();
+    }
+
+    /** Moves on by itself once everything is taken and has reached the hero. */
+    finishLoot() {
+        const loot = this.pendingLoot;
+        setTimeout(() => { if (this.pendingLoot === loot) this.continueLoot(); }, LootArt.TAKE_MS);
     }
 
     isAllLootCollected() {
@@ -699,8 +718,9 @@ class Game {
     }
 
     continueLoot() {
+        if (!this.pendingLoot) return;
         // A relic is never left behind.
-        this.pendingLoot?.items.filter(item => item.type === 'relic' && !item.looted).forEach(relic => this.takeLootItem(relic));
+        this.pendingLoot.items.filter(item => item.type === 'relic' && !item.looted).forEach(relic => this.takeLootItem(relic));
         this.ui.renderRelics();
         this.pendingLoot = null;
 
@@ -753,7 +773,7 @@ class Game {
         this.addLog(`You venture into ${areas[this.currentArea].name}!`);
         this.pendingAreaTransitionName = null;
         this.pendingNewAreaId = null;
-        this.beginRound();
+        this.continueJourney();
     }
 
     getRandomMerchantDiscount() {

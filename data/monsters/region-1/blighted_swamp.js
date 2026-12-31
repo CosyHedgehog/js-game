@@ -34,7 +34,7 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
         attack: 4,
         defense: 2,
         speed: 2.2,
-        goldDrop: [5, 15],
+        goldDrop: [2, 6],
         isMiniBoss: true,
         slimeCoat: 12, // Damage the coat soaks up before it breaks
         coatRegrowSeconds: 12, // Counted from when it breaks, so any hero can get through in the end
@@ -45,13 +45,9 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
             bare: "COAT BROKEN! Hurt him before it grows back."
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 0.50 },
-            { itemTier: 'uncommonItem', chance: 0.60 },
-            { itemTier: 'commonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.10 },
-            { itemId: 'defense_potion', chance: 0.25 },
-            { itemId: 'ring_of_fortitude', chance: 0.05 }
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.30 }, { itemTier: 'uncommonItem', chance: 0.60 }, { itemTier: 'rareItem', chance: 0.10 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.20 }, { itemTier: 'uncommonFood', chance: 0.20 }, { itemId: 'defense_potion', chance: 0.10 }] },
+            { itemId: 'ring_of_fortitude', chance: 0.05 },
         ]
     }
 }; 

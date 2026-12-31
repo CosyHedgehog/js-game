@@ -1,5 +1,20 @@
-/** The talent tree: on its own screen for spending a point at a level-up, and in a window for planning at any other time. */
+/** The talent wheel: on its own screen for spending a point at a level-up, and in a window for planning at any other time. */
 class TalentUI {
+    /**
+     * Where everything goes, measured from the hero in the middle: the four talents of each branch, the links and the
+     * branch names, in the order of data/talents.js. On a narrow wheel the lower two branches fold down the sides.
+     */
+    static WIDE = {
+        spots: [[0, -72], [-52, -111], [52, -111], [0, -162], [62, 36], [121, 10], [70, 100], [140, 81], [-62, 36], [-121, 10], [-70, 100], [-140, 81], [85, -49], [0, 98], [-85, -49]],
+        names: [[-78, -150], [142, -28], [-142, -28]],
+        top: -162, bottom: 100
+    };
+    static NARROW = {
+        spots: [[0, -76], [-62, -118], [62, -118], [0, -166], [52, 40], [122, 10], [60, 104], [122, 66], [-52, 40], [-122, 10], [-60, 104], [-122, 66], [92, -62], [0, 82], [-92, -62]],
+        names: [[-100, -160], [116, -18], [-116, -18]],
+        top: -166, bottom: 104
+    };
+
     constructor(ui) {
         this.ui = ui;
         this.chosen = Talents.all[0].id;
@@ -53,13 +68,15 @@ class TalentUI {
         view.innerHTML = `
             ${title}
             <p class="talent-points">${text}</p>
-            <div class="talent-tree">${TALENT_BRANCHES.map(branch => `
-                <div class="talent-branch" style="--shade: ${branch.colour}"><svg aria-hidden="true"></svg><h4>${branch.name}</h4>
-                    ${branch.talents.map(({ id, name }, place) => `
-                    <button type="button" class="talent place-${place} ${stateOf(id)}" data-talent="${id}">
-                        <span class="talent-disc">${Icons.talent(id)}</span><span class="talent-name">${name}</span>
-                    </button>`).join('')}
-                </div>`).join('')}
+            <div class="talent-wheel">
+                <svg aria-hidden="true"></svg>
+                <div class="talent-hero">${HeroArt.portrait(player)}</div>
+                ${TALENT_BRANCHES.map(({ name }) => `<h4>${name}</h4>`).join('')}
+                ${Talents.all.map(({ id, name, branch, place, isLink, joins }) => `
+                <button type="button" class="talent ${isLink ? 'is-link' : `place-${place}`} ${stateOf(id)}" data-talent="${id}"
+                    style="--shade: ${branch.colour};${isLink ? ` --one: ${TALENT_BRANCHES[joins[0]].colour}; --two: ${TALENT_BRANCHES[joins[1]].colour}` : ''}">
+                    <span class="talent-disc">${Icons.talent(id)}</span><span class="talent-name">${name}</span>
+                </button>`).join('')}
             </div>
             <div class="talent-card" aria-live="polite"></div>`;
 
@@ -78,25 +95,25 @@ class TalentUI {
             Object.assign(button, { textContent: 'Continue', disabled: false, onclick: () => onLearn() });
         }
 
-        this.drawLines(view);
-        // Goes away together with the tree it watches.
-        new ResizeObserver(() => this.drawLines(view)).observe(view.querySelector('.talent-tree'));
+        this.arrange(view);
+        // Goes away together with the wheel it watches.
+        new ResizeObserver(() => this.arrange(view)).observe(view.querySelector('.talent-wheel'));
     }
 
     drawCard(view, state, { onLearn }) {
         const talent = Talents.find(this.chosen);
-        const needs = Talents.leadingTo(talent).map(({ name }) => name).join(' or ');
+        const needs = Talents.leadingTo(talent).map(({ name }) => name).join(talent.isLink ? ' and ' : ' or ');
         const card = view.querySelector('.talent-card');
         card.innerHTML = `
             <h4>${talent.name}</h4>
             <p>${talent.description}</p>
-            <p class="talent-state">${state === 'known' ? 'Learned.' : state === 'locked' ? `Needs ${needs} first.` : onLearn ? 'Ready to learn.' : 'You can learn this next.'}</p>
+            <p class="talent-state">${talent.isLink ? `Link: ${talent.branch.name}. ` : ''}${state === 'known' ? 'Learned.' : state === 'locked' ? `Needs ${needs} first.` : onLearn ? 'Ready to learn.' : 'You can learn this next.'}</p>
             ${onLearn ? `<button type="button" ${state === 'open' ? '' : 'disabled'}>${state === 'known' ? 'Learned' : 'Learn'}</button>` : ''}`;
         const button = card.querySelector('button');
         if (button) button.onclick = () => onLearn(talent);
     }
 
-    /** Shows the tree with the new talent lit up for a moment, then moves on. */
+    /** Sends light along the path to the new talent for a moment, then moves on. */
     celebrate(onDone) {
         const area = document.getElementById('talent-area');
         area.classList.add('is-done');
@@ -104,21 +121,50 @@ class TalentUI {
         button.className = button.className.replace('open', 'known just-learned');
         area.querySelector('.talent-state').textContent = 'Learned!';
         area.querySelector('.talent-card button').disabled = true;
-        this.drawLines(area);
-        setTimeout(() => { if (area.isConnected) onDone(); }, 900);
+        this.light(area);
+        setTimeout(() => { if (area.isConnected) onDone(); }, 1100);
     }
 
-    drawLines(view) {
-        view.querySelectorAll('.talent-branch').forEach((element, index) => {
-            const { talents } = TALENT_BRANCHES[index];
-            const spots = [...element.querySelectorAll('.talent')].map(button => {
-                const disc = button.querySelector('.talent-disc');
-                return [button.offsetLeft + disc.offsetLeft + disc.offsetWidth / 2, button.offsetTop + disc.offsetTop + disc.offsetHeight / 2];
-            });
-            element.querySelector('svg').innerHTML = [[0, 1], [0, 2], [1, 3], [2, 3]].map(([from, to]) => {
-                const isLit = this.player.hasTalent(talents[from].id) && this.player.hasTalent(talents[to].id);
-                return `<line class="${isLit ? 'lit' : ''}" x1="${spots[from][0]}" y1="${spots[from][1]}" x2="${spots[to][0]}" y2="${spots[to][1]}"/>`;
-            }).join('');
+    /** Puts everything in its place, and draws the branches and the paths behind them. */
+    arrange(view) {
+        const wheel = view.querySelector('.talent-wheel');
+        const { clientWidth: w, clientHeight: h } = wheel;
+        if (!w || !h) return;
+        const { spots, names, top, bottom } = w < 560 ? TalentUI.NARROW : TalentUI.WIDE;
+        const between = (low, value, high) => Math.max(low, Math.min(value, high));
+
+        // Everything shrinks with the wheel. Below each disc there is room for its name.
+        const disc = between(34, Math.min(h * 0.098, w * 0.12), 50);
+        wheel.style.setProperty('--disc', `${disc}px`);
+        wheel.style.setProperty('--hero', `${between(46, h * 0.16, 92)}px`);
+        wheel.classList.toggle('is-small', h < 430 || w < 420);
+        const across = Math.min((w - 84) / 282, 1.7), down = Math.min((h - disc - 36) / (bottom - top), 2);
+        const start = (h - 28 - (bottom - top) * down) / 2;
+        const place = ([x, y]) => [w / 2 + x * across, start + (y - top) * down];
+        const spotOf = (id) => place(id ? spots[Talents.all.findIndex(talent => talent.id === id)] : [0, 0]);
+        const put = (element, [x, y]) => Object.assign(element.style, { left: `${x}px`, top: `${y}px` });
+        put(wheel.querySelector('.talent-hero'), spotOf());
+        wheel.querySelectorAll('h4').forEach((name, i) => put(name, place(names[i])));
+        wheel.querySelectorAll('.talent').forEach(button => put(button, spotOf(button.dataset.talent)));
+
+        const petals = TALENT_BRANCHES.map(({ talents, colour }) => {
+            const [first, left, right, last] = talents.map(({ id }) => spotOf(id));
+            return `<path class="talent-petal" style="--shade: ${colour}" stroke-width="${disc * 1.5}" d="M${first}L${left}L${last}L${right}Z"/>`;
         });
+        const paths = Talents.all.flatMap(talent => {
+            const before = Talents.leadingTo(talent).map(({ id }) => id);
+            return (before.length ? before : ['']).map(from => {
+                const d = `M${spotOf(from)}L${spotOf(talent.id)}`;
+                return `<path class="talent-path ${talent.isLink ? 'is-link' : ''}" d="${d}"/><path class="talent-light" pathLength="1" data-from="${from}" data-to="${talent.id}" d="${d}"/>`;
+            });
+        });
+        wheel.querySelector('svg').innerHTML = [...petals, ...paths].join('');
+        this.light(view);
+    }
+
+    /** Lights the paths between talents the hero knows. */
+    light(view) {
+        view.querySelectorAll('.talent-light').forEach(({ classList, dataset: { from, to } }) =>
+            classList.toggle('lit', this.player.hasTalent(to) && (!from || this.player.hasTalent(from))));
     }
 }

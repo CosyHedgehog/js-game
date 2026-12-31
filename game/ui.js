@@ -19,6 +19,7 @@ class UI {
         this.startingUI = new Starting(this);
         this.relicsUI = new RelicsUI(this);
         this.talentUI = new TalentUI(this);
+        this.levelUpUI = new LevelUpUI(this);
         this.stage = new StageUI(this);
         this.itemSheet = new ItemSheetUI(this);
         this.panels = new PanelsUI(this);
@@ -66,6 +67,7 @@ class UI {
     showCoatHit(soaked) { this.splatUI.render('.enemy-side', `Coat -${soaked}`, 'coat'); this.stage.hit('enemy'); }
     createDamageSplat(selector, amount, type = 'damage', blocked = 0, fullBlock = false) { this.splatUI.render(selector, amount, type, blocked, fullBlock); }
     renderPick(choice) { this.panels.close(); this.pickUI.render(choice); }
+    renderLevelUp(levelUp) { this.panels.close(); this.levelUpUI.render(levelUp); }
     renderTalents(screen) { this.panels.close(); this.talentUI.render(screen); }
     renderUpgrade(station) { this.panels.close(); this.upgradeUI.render(station); }
     renderStore(store) { this.panels.close(); this.storeUI.render(store); }

@@ -64,7 +64,7 @@ class StoreUI {
         const worn = Object.values(player.equipment);
         return player.inventory.map((item, index) => item && ItemRow.html(this.ui, item, {
             tag: worn.includes(index) ? 'Equipped' : '',
-            button: { key: index, label: `Sell for ${item.value || 0}` }
+            button: { key: index, label: `Sell for ${this.ui.game.sellPriceOf(item)}` }
         })).filter(Boolean).join('') || '<p class="upgrade-note">Your bag is empty.</p>';
     }
 
@@ -82,7 +82,7 @@ class StoreUI {
         const item = game.player.inventory[index];
         game.handleSellItem(index);
         if (!item || game.player.inventory[index] === item) return;
-        StoreArt.trade(this.scene, this.ui, { item, isPaid: item.value > 0, words: this.lines.bought });
+        StoreArt.trade(this.scene, this.ui, { item, isPaid: game.sellPriceOf(item) > 0, words: this.lines.bought });
     }
 
     buy(offer) {

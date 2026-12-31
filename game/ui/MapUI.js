@@ -143,7 +143,8 @@ class MapUI {
         const stats = [['health', monster.health], ['attack', monster.attack], ['defense', monster.defense], ['speed', `${monster.speed}s`]];
         if (monster.goldDrop) stats.push(['gold', monster.goldDrop.join('–')]);
         const bossXp = this.ui.game.player.hasRelic('relic_boss_xp_bonus') ? 8 : 3;
-        stats.push(['xp', place.type === 'boss' ? bossXp : monster.difficulty === 'easy' ? 2 : monster.difficulty === 'medium' ? 3 : 4]); // One is for finishing the round.
+        const trophy = this.ui.game.player.isTrophy({ isBoss: place.type === 'boss', difficulty: monster.difficulty }) ? 1 : 0;
+        stats.push(['xp', (place.type === 'boss' ? bossXp : monster.difficulty === 'easy' ? 2 : monster.difficulty === 'medium' ? 3 : 4) + trophy]); // One is for finishing the round.
         const names = { health: 'Health', attack: 'Attack', defense: 'Defense', speed: 'Attack speed', gold: 'Gold', xp: 'XP' };
         return `<div class="map-stats">${stats.map(([stat, value]) => `<span title="${names[stat]}">${Icons.stat(stat)} ${value}</span>`).join('')}</div>
             <p>${monster.mechanics || monster.description || ''}</p>`;

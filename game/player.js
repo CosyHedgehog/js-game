@@ -61,7 +61,7 @@ class Player {
 
     levelUp() {
         this.level++;
-        this.levelUpsToSpend++; // The game shows the talent tree before the next round.
+        this.levelUpsToSpend++; // The game shows the talent wheel before the next round.
         this.maxHealth += LEVEL_UP_HEALTH;
         this.heal(LEVEL_UP_HEALTH);
         game?.addLog(`<span style="color: #ffd700; font-weight: bold;">LEVEL UP! You are now level ${this.level}! +${LEVEL_UP_HEALTH} max health.</span>`);
@@ -398,7 +398,7 @@ class Player {
 
             const isFeast = !item.isPotion && this.feastReady;
             if (isFeast) finalHealAmount += Player.FEAST_BONUS;
-            if (!item.isPotion && this.fight) this.fight.hasEaten = true;
+            if (!item.isPotion) this.fight?.ate();
 
             const healed = this.heal(finalHealAmount);
             if (healed > 0 || finalHealAmount === 0) {
@@ -503,6 +503,11 @@ class Player {
     getPotionBoost(item, stat) {
         const extra = item.isPotion && this.hasTalent('strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
         return Math.round((item.stats[stat] + extra) * 10) / 10;
+    }
+
+    /** The Trophy Hunter talent: true if beating this monster gives extra XP. */
+    isTrophy({ isBoss, difficulty }) {
+        return this.hasTalent('trophy_hunter') && !this.isMaxLevel && (Boolean(isBoss) || ['medium', 'hard'].includes(difficulty));
     }
 
     /** The Careful Hands talent: true if this tool will survive being used once more. */

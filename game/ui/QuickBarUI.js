@@ -1,27 +1,30 @@
 /**
  * The row of food and potions on the fight screen. One button for each kind, used with a single tap.
  * It fills itself from the bag, so new food and potions appear here without any changes.
+ * Food and potions are always both shown, with an empty space if there are none, so that players know they exist.
+ * A kind that runs out leaves an empty space until the fight is over, so nothing moves under the player's finger.
  */
 class QuickBarUI {
     constructor(ui) {
         this.ui = ui;
         this.element = document.getElementById('quick-bar');
-        this.movedAt = 0;
         this.buttons = {};
-        this.element.addEventListener('click', (event) => {
+        this.kinds = []; // Everything carried at some point in this fight.
+        // The bar outlives each run, so this replaces the handler of the run before instead of adding to it.
+        this.element.onclick = (event) => {
             const button = event.target.closest('button');
             if (button) this.use(button.dataset.id);
-        });
+        };
     }
 
     /** Called when a fight begins. */
     start() {
         this.buttons = {};
-        this.movedAt = 0;
+        this.kinds = [];
         this.element.innerHTML = [['food', 'Food'], ['potions', 'Potions']].map(([id, name]) => `
-            <div class="quick-group" data-group="${id}" role="group" aria-label="${name}" hidden>
+            <div class="quick-group" data-group="${id}" role="group" aria-label="${name}">
                 <div class="quick-label">${name}<span class="quick-wait"></span></div>
-                <div class="quick-row"></div>
+                <div class="quick-row"><span class="quick-empty" role="img" aria-label="None"></span></div>
             </div>`).join('');
         this.element.scrollLeft = 0;
         this.update();
@@ -30,17 +33,12 @@ class QuickBarUI {
     /** Runs many times a second, so the page is only touched when something has changed. */
     update() {
         const carried = this.ui.game.player.inventory.filter(item => item?.type === 'consumable' && item.useAction);
-        const kinds = carried.filter((item, index) => carried.findIndex(other => other.id === item.id) === index)
-            .sort((a, b) => this.getOrder(a) - this.getOrder(b));
-
-        // A kind that has run out leaves the row.
-        Object.keys(this.buttons).filter(id => !kinds.some(kind => kind.id === id)).forEach(id => {
-            this.buttons[id].remove();
-            delete this.buttons[id];
-            this.movedAt = performance.now();
+        carried.forEach(item => {
+            if (!this.kinds.some(kind => kind.id === item.id)) this.kinds.push(item);
         });
+        const kinds = this.kinds.sort((a, b) => this.getOrder(a) - this.getOrder(b));
 
-        this.element.hidden = kinds.length === 0;
+        this.element.hidden = false;
         this.element.querySelectorAll('.quick-group').forEach(group => {
             const isPotions = group.dataset.group === 'potions';
             this.updateGroup(group, kinds.filter(kind => Boolean(kind.isPotion) === isPotions), carried);
@@ -48,12 +46,14 @@ class QuickBarUI {
     }
 
     updateGroup(group, kinds, carried) {
-        group.hidden = kinds.length === 0;
-        if (group.hidden) return;
+        const isOut = !kinds.some(kind => carried.some(item => item.id === kind.id));
+        group.classList.toggle('is-out', isOut);
+        group.querySelector('.quick-empty').hidden = kinds.length > 0;
+        if (!kinds.length) return;
 
         const wait = this.getWait(kinds[0]);
         const label = group.querySelector('.quick-wait');
-        if (label.textContent !== wait) label.textContent = wait;
+        if (!isOut && label.textContent !== wait) label.textContent = wait;
 
         const row = group.querySelector('.quick-row');
         kinds.forEach((kind, position) => {
@@ -61,13 +61,14 @@ class QuickBarUI {
             if (row.children[position] !== button) row.insertBefore(button, row.children[position] || null);
 
             const count = carried.filter(item => item.id === kind.id).length;
-            const blocked = this.getBlockedReason(kind);
+            const blocked = count ? this.getBlockedReason(kind) : 'None left';
             const drawing = [count, blocked, this.getEffect(kind)].join('|');
             if (button.dataset.drawing === drawing) return;
             button.dataset.drawing = drawing;
 
             // The button itself is kept, so a tap that is under way still counts.
             button.disabled = Boolean(blocked);
+            button.classList.toggle('is-out', !count);
             button.title = blocked ? `${kind.name}: ${blocked}` : kind.name;
             button.setAttribute('aria-label', `${kind.useAction} ${kind.name}, ${count} left${blocked ? `. ${blocked}` : ''}`);
             button.querySelector('.quick-count').textContent = count;
@@ -85,9 +86,6 @@ class QuickBarUI {
     }
 
     use(id) {
-        // When a kind runs out the others slide over, so a quick second tap must not use the wrong one.
-        if (performance.now() - this.movedAt < 400) return;
-
         const index = this.ui.game.player.inventory.findIndex(item => item?.id === id);
         if (index !== -1) this.ui.game.handleUseItem(index);
         this.update();

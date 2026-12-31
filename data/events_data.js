@@ -30,8 +30,8 @@ const EVENTS_DATA = {
     },
     'treasure_room': {
         weight: 15,
-        choiceText: "Treasure Chest",
-        detailsTemplate: "A plain chest with a little gold, and a locked one that needs Thief's Tools.",
+        choiceText: "Treasure Room",
+        detailsTemplate: "A plain chest with some gold, and a locked one that needs Thief's Tools.",
         handler: 'TreasureRoomHandler',
         icon: '🗝️',
         buttonText: 'Enter Room'

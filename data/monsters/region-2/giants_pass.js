@@ -34,7 +34,7 @@ const GIANTS_PASS_MONSTER_DATA = {
         attack: 8, 
         defense: 8, 
         speed: 3.5,
-        goldDrop: [15, 30],
+        goldDrop: [6, 12],
         isMiniBoss: true,
         hasTimedStun: true,
         timedStunInterval: 12,
@@ -45,13 +45,9 @@ const GIANTS_PASS_MONSTER_DATA = {
             default: "Stuns for 4 seconds."
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 1.00 },
-            { itemTier: 'commonItem', chance: 0.10 },
-            { itemTier: 'uncommonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.60 },
-            { itemId: 'greater_defense_potion', chance: 0.25 },
-            { itemId: 'ring_of_fortitude', chance: 0.05 }
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.10 }, { itemTier: 'uncommonItem', chance: 0.30 }, { itemTier: 'rareItem', chance: 0.60 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.10 }, { itemTier: 'uncommonFood', chance: 0.30 }, { itemId: 'greater_defense_potion', chance: 0.10 }] },
+            { itemId: 'ring_of_fortitude', chance: 0.05 },
         ]
     },
 }; 

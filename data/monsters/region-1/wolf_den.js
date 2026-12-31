@@ -34,7 +34,7 @@ const WOLF_DEN_MONSTER_DATA = {
         attack: 5, 
         defense: 0, 
         speed: 1.2,
-        goldDrop: [5, 15],
+        goldDrop: [2, 6],
         isMiniBoss: true,
         description: "A swift and agile wolf that attacks much faster when cornered.",
         mechanics: "Attacks 50% faster when below 50% health.",
@@ -45,12 +45,8 @@ const WOLF_DEN_MONSTER_DATA = {
             quickened: "QUICKENED! Attacking faster."
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 0.50 },
-            { itemTier: 'uncommonItem', chance: 0.60 },
-            { itemTier: 'commonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.10 },
-            { itemId: 'speed_potion', chance: 0.25 },
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.30 }, { itemTier: 'uncommonItem', chance: 0.60 }, { itemTier: 'rareItem', chance: 0.10 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.20 }, { itemTier: 'uncommonFood', chance: 0.20 }, { itemId: 'speed_potion', chance: 0.10 }] },
             { itemId: 'ring_of_swiftness', chance: 0.05 },
         ]
     },

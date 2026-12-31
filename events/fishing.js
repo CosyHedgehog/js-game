@@ -54,7 +54,7 @@ class Fishing {
 
         // NEW INSTANT WAY:
         this.game.addLog("You approach a rushing stream, looking for fish.");
-        this.showFishingAnimation('moderate');
+        this.startFishing('moderate');
     }
 
     showFishingAreaSelection() {
@@ -164,61 +164,9 @@ class Fishing {
             button.addEventListener('click', () => {
                 const areaKey = button.closest('.fishing-choice-card').dataset.area;
                 
-                // Check if it's the shoreline (Scrounge) area
-                if (areaKey === 'shoreline') {
-                    // Skip animation, start fishing/scrounging directly
-                    this.startFishing(areaKey);
-                } else {
-                    // For other areas, show the fishing animation
-                    this.showFishingAnimation(areaKey);
-                }
+                this.startFishing(areaKey);
             });
         });
-    }
-
-    /** The hero reels in a fish, or wades in and grabs one if they have no rod. The timings are in css/theme.css. */
-    showFishingAnimation(areaKey) {
-        const { player } = this.game;
-        const hasRod = player.hasItem('fishing_rod');
-        const hero = HeroArt.draw({ ...HeroArt.gearOf(player), weapon: null, shield: null });
-        const wave = (y, colour) => `<path class="fishing-wave" d="M-130 ${y}q15-9 30 0${'t30 0'.repeat(13)}V60H-130Z" fill="${colour}"/>`;
-        // Both face left, with the nose at 0,0.
-        const fish = '<path class="o" d="M0 0Q18-18 36-4L48-13 46 9 36 1Q18 13 0 0Z" fill="#7cc4f2"/><circle cx="10" cy="-3" r="2.200" fill="#1f1710"/>';
-        const ring = '<ellipse rx="26" ry="6" fill="none" stroke="#7cc7d9" stroke-width="2.500"/>';
-        const splash = (x, name) => `<g class="fishing-splash ${name}" transform="translate(${x} 16)">${ring}${
-            [[-34, -30, 5], [-18, -50, 4], [-4, -36, 6], [12, -56, 4], [24, -38, 5], [38, -24, 4]].map(([dx, dy, r]) =>
-                `<circle style="--dx:${dx}px;--dy:${dy}px" r="${r}" fill="#bfe6f2"/>`).join('')}</g>`;
-        const bank = '<path class="o" d="M-90 0H34Q48 6 44 60H-90Z" fill="#4f8f6b"/>';
-
-        const withRod = `
-            ${wave(4, '#2f6f9e')}${bank}
-            <g class="fishing-rod">
-                <path d="M26-66L128-168" stroke="#140f1c" stroke-width="9" stroke-linecap="round"/>
-                <path d="M26-66L128-168" stroke="#b97d47" stroke-width="4" stroke-linecap="round"/>
-                <path d="M128-168Q168-120 172 2" fill="none" stroke="#dfe9f5" stroke-width="2"/>
-                <g class="fishing-hooked" transform="translate(172 2) rotate(80)"><g class="fishing-wriggle">${fish}</g></g>
-            </g>
-            ${hero}
-            <g class="fishing-bite"><g class="fishing-float"><g transform="translate(172 12)">${ring}</g><circle class="o" cx="172" cy="5" r="8" fill="#d8434b"/></g></g>
-            ${wave(20, '#4c9ed0')}${splash(172, 'is-bite')}`;
-        const byHand = `
-            ${wave(4, '#2f6f9e')}${bank}
-            <g transform="translate(74 58)"><g class="fishing-grab">
-                <g class="fishing-held" transform="translate(40 -66) rotate(-35)"><g class="fishing-wriggle">${fish}</g></g>
-                ${hero}
-            </g></g>
-            <g transform="translate(122 14)"><g class="fishing-prey">${fish}</g></g>
-            ${wave(20, '#4c9ed0')}${splash(132, 'is-miss')}${splash(132, 'is-catch')}`;
-
-        this.ui.clearMainArea();
-        const area = document.createElement('div');
-        area.id = 'fishing-scene';
-        area.innerHTML = `
-            <h3>Fishing</h3>
-            <svg viewBox="${hasRod ? '-80 -200 340 250' : '-40 -140 258 190'}" aria-hidden="true">${hasRod ? withRod : byHand}</svg>
-            <p class="ui-description">${hasRod ? 'You cast your line…' : 'You have no rod, so you wade in and use your hands…'}</p>`;
-        this.ui.mainContent.appendChild(area);
-        setTimeout(() => { if (area.isConnected) this.startFishing(areaKey); }, 2700);
     }
 
     // Helper function to get a random ring based on the area
@@ -337,7 +285,10 @@ class Fishing {
         }
 
              if (caughtItems.length > 0) {
-                this.game.enterLootState(0, caughtItems, 'Nice catch!');
+                this.game.enterLootState(0, caughtItems, 'Nice catch!', {
+                    from: 'catch', kind: isBareHanded ? 'hands' : 'rod',
+                    doing: isBareHanded ? 'You have no rod, so you wade in and use your hands…' : 'You cast your line…'
+                });
              } else {
                  this.game.addLog("You didn't find anything useful this time.");
                  this.game.proceedToNextRound(); // Proceed if nothing caught

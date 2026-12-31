@@ -55,7 +55,12 @@ class DebugUI {
         });
         // Nothing is left to go back to once a test is over, so closing the menu returns to the real run.
         this.dialog.addEventListener('close', () => {
-            if (this.finished && !this.dialog.open) this.exitTest();
+            if (this.dialog.open) return;
+            const fight = this.pausedFight;
+            this.pausedFight = null;
+            if (this.finished) this.exitTest();
+            // A normal fight has no Pause button to carry on with, so it carries on by itself.
+            else if (fight?.intervalId && fight.isPaused && fight === window.game.currentCombat) document.getElementById('combat-pause-button').click();
         });
 
         const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 0 1 8 0M7 9h10v5a5 5 0 0 1-10 0zM12 9v10M7 12H3M17 12h4M7.500 16L4 19M16.500 16l3.500 3M9 5L7 3M15 5l2-2"/></svg>';
@@ -122,6 +127,7 @@ class DebugUI {
             tile('screen', 'choices', 'Area map', Icons.event('choices')),
             tile('screen', 'level', 'Level up', Icons.stat('xp')),
             tile('screen', 'loot', 'Loot', Icons.event('loot')),
+            tile('screen', 'boss_loot', 'Boss loot', Icons.event('loot')),
             tile('screen', 'defeat', 'Game over', Icons.event('defeat')),
             tile('screen', 'victory', 'Victory', Icons.event('victory'))
         ])}
@@ -139,6 +145,7 @@ class DebugUI {
         <div data-page="talents">
         <p>Tap to give a talent to the test hero, in any order. Tap again to take it away.</p>
         ${TALENT_BRANCHES.map(({ name, talents }) => `<h3>${name}</h3><div class="debug-relics">${talents.map(talentTile).join('')}</div>`).join('')}
+        <h3>Links</h3><div class="debug-relics">${TALENT_LINKS.map(talentTile).join('')}</div>
         </div>`;
     }
 
@@ -211,7 +218,10 @@ class DebugUI {
 
     open(status = '') {
         const combat = window.game.currentCombat;
-        if (combat?.intervalId && combat.isStarted && !combat.isPaused) document.getElementById('combat-pause-button').click();
+        if (combat?.intervalId && combat.isStarted && !combat.isPaused) {
+            document.getElementById('combat-pause-button').click();
+            this.pausedFight = combat;
+        }
         window.game.ui.panels.close();
 
         this.dialog.querySelector('.debug-status').textContent = status
@@ -262,14 +272,22 @@ class DebugUI {
 
     showScreen(id) {
         const game = window.game;
+        const home = AREA_CONFIG.flatMap(tier => Object.entries(tier.areas)).find(([area]) => area === game.currentArea)[1];
         const screens = {
             choices: () => game.showMap(),
             level: () => { if (game.player.isMaxLevel) game.player.levelUpsToSpend++; else game.player.levelUp(); game.showLevelUp(); },
-            loot: () => game.enterLootState(25, ['iron_sword', 'health_potion', 'bread'].map(item => game.createItem(item))),
+            loot: () => this.showLoot(home.monsters[0], 5, ['iron_sword', 'bread']),
+            boss_loot: () => this.showLoot(home.miniBoss || home.finalBoss, 9, ['steel_hammer', 'health_potion', 'ring_of_might'], PickUI.sample(Object.values(RELICS), 1)),
             defeat: () => this.showEnd(false),
             victory: () => this.showEnd(true)
         };
         screens[id]();
+    }
+
+    showLoot(monsterId, gold, items, relics = []) {
+        const game = window.game;
+        game.lastDefeatedEnemyName = MONSTERS[monsterId].name;
+        game.enterLootState(gold, [...relics.map(relic => ({ ...relic, type: 'relic' })), ...items.map(item => game.createItem(item))]);
     }
 
     /** The real end screen, except its button returns here instead of starting a new game. */

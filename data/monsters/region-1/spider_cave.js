@@ -34,7 +34,7 @@ const SPIDER_CAVE_MONSTER_DATA = {
         attack: 2, 
         defense: 3, 
         speed: 1.8, 
-        goldDrop: [5, 15],
+        goldDrop: [2, 6],
         isMiniBoss: true,
         appliesPoison: true,
         poisonDamage: [1, 2],
@@ -46,13 +46,9 @@ const SPIDER_CAVE_MONSTER_DATA = {
             default: "Chance to apply poison on hit."
         },
         lootTable: [
-            { itemTier: 'commonFood', chance: 0.50 },
-            { itemTier: 'uncommonFood', chance: 0.50 },
-            { itemTier: 'uncommonItem', chance: 0.60 },
-            { itemTier: 'commonItem', chance: 0.30 },
-            { itemTier: 'rareItem', chance: 0.10 },
-            { itemId: 'restoration_potion', chance: 0.25 },
-            { itemId: 'ring_of_warding', chance: 0.05 }
+            { oneOf: [{ itemTier: 'commonItem', chance: 0.30 }, { itemTier: 'uncommonItem', chance: 0.60 }, { itemTier: 'rareItem', chance: 0.10 }] },
+            { oneOf: [{ itemTier: 'commonFood', chance: 0.20 }, { itemTier: 'uncommonFood', chance: 0.20 }, { itemId: 'restoration_potion', chance: 0.10 }] },
+            { itemId: 'ring_of_warding', chance: 0.05 },
         ]
     },
 }; 

@@ -94,9 +94,12 @@ const Icons = (() => {
     };
 
     const talents = {
+        riposte: shape('M3 14Q14 8 25 14Q26 33 14 43Q2 33 3 14Z', '#6fb6e8') + flat('M14 13Q20 13 23 15.500Q23 31 14 40Z', '#4c8fa0') + shape('M43 3L45 12L27 33L20 27L36 6Z', STEEL) + line('M18 22L32 36', INK, 8) + line('M18 22L32 36', BRASS, 4),
+        hearty_meal: shape('M6 6Q24 0 42 6Q44 32 24 46Q4 32 6 6Z', STEEL_DARK) + shape('M29 27L36 34Q41 32 40 37Q36 41 33 37L26 30Z', BONE) + shape('M9 22Q9 10 21 9Q33 10 32 21Q30 32 19 31Q10 30 9 22Z', '#a5623a') + flat('M13 20Q14 14 20 13Q17 16 16 21Z', '#d98a55'),
+        hunters_meal: fishShape('#7cc4f2', '#4c8fa0') + line('M8 43L38 5', INK, 8) + line('M8 43L38 5', STEEL, 4) + line('M9 33L19 42', INK, 8) + line('M9 33L19 42', BRASS, 4),
         opening_strike: flat('M35 0L37 8L45 5L41 12L48 15L40 18L42 26L35 21L30 27L29 18L21 17L28 12L24 5L32 8Z', '#ffd65a') + tilt(uprightSword, 1.05),
         find_the_gap: shape('M8 7Q24 1 40 7Q42 32 24 45Q6 32 8 7Z', IRON) + shape('M27 3L20 17L28 23L21 44L25 45Q42 32 40 7Q34 4 27 3Z', IRON_DARK) + line('M27 3L20 17L28 23L22 43', '#ffd65a', 3.5),
-        press_on: shape('M4 9H15L27 24L15 39H4L15 24Z', BRASS) + shape('M21 9H32L44 24L32 39H21L32 24Z', '#ffd65a'),
+        trophy_hunter: line('M13 10H5Q4 24 16 25M35 10H43Q44 24 32 25', INK, 8) + line('M13 10H5Q4 24 16 25M35 10H43Q44 24 32 25', BRASS, 3.5) + shape('M20 28H28V37H34V44H14V37H20Z', BRASS) + shape('M11 4H37Q38 31 24 32Q10 31 11 4Z', '#ffd65a') + symbol('star', 24, 16, 0.75, '#b5532c'),
         finish_them: shape(bigHeart, '#8f2f3a') + flat('M8 10Q4 15 7 23Q9 12 17 9Q12 7 8 10Z', RED) + shape('M29 3L12 26H22L17 46L37 20H27Z', '#ffd65a'),
         brace: shape('M7 6Q24 0 41 6Q43 32 24 46Q5 32 7 6Z', STEEL) + flat('M24 4Q33 4 39 7.500Q40 30 24 43.500Z', STEEL_DARK) + shape('M21 10H27V20H36V26H27V37H21V26H12V20H21Z', BRASS),
         counter: shape('M4 10Q15 5 26 10Q28 30 15 41Q2 30 4 10Z', '#6fb6e8') + flat('M15 9Q21 9 24 11.500Q25 28 15 38Z', '#4c8fa0') + line('M44 12Q28 17 29 26Q31 34 40 34', INK, 8) + line('M44 12Q28 17 29 26Q31 34 40 34', RED, 3.5) + shape('M38 27L47 34L38 42Z', RED),

@@ -126,5 +126,14 @@ const AreaArt = (() => {
             <path class="area-dark" d="M0 0H450V${HEIGHT}H0Z" fill="#0d090c" stroke="none"/>`, HEIGHT);
     };
 
-    return { draw };
+    /** Just the land of an area, for other drawings. `skyId` names its gradient, and `floor` is where its ground goes. */
+    const backdrop = (areaId, skyId, floor) => {
+        const { sky, far, ground: earth } = areas[areaId] || areas.wolf_den;
+        return {
+            defs: SceneArt.fade(skyId, ...sky),
+            body: `<path d="M0 0H450V${HEIGHT}H0Z" fill="url(#${skyId})" stroke="none"/><g transform="translate(0 ${floor - FLOOR})">${far()}${ground(...earth)}</g>`
+        };
+    };
+
+    return { draw, backdrop };
 })();
