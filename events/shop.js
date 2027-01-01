@@ -13,12 +13,11 @@ class Shop {
             place: 'shop',
             lines: { hello: 'Welcome!', sold: 'Thank you!', free: 'It’s yours!', bought: 'I’ll take it!' },
             stock: this.generateShopItems().map(item => ({ item, price: item.buyPrice })),
-            canSell: true
+            buys: { wants: () => true, text: 'Sell anything you don’t need.', empty: 'Your bag is empty.' }
         });
     }
 
     generateShopItems() {
-        const numItems = this.game.getRandomInt(3, 8);
         const items = [];
         const currentRound = this.game.currentRound; // Get current round
 
@@ -37,6 +36,9 @@ class Shop {
         const totalWeight = Object.values(tierWeights).reduce((sum, weight) => sum + weight, 0); // Should be 100
 
         const availableItems = new Set();
+        // Each thing is only on sale once, so there can't be more than the shop knows of at this point in the run.
+        const choices = new Set(Object.keys(itemPools).filter(tier => tierWeights[tier] > 0).flatMap(tier => itemPools[tier]));
+        const numItems = Math.min(this.game.stockCount(3, 8), choices.size);
 
         while (availableItems.size < numItems) {
             // Use the total weight calculated from the dynamic weights

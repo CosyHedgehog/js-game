@@ -5,7 +5,7 @@ const GRIZZLY_HILLS_MONSTER_DATA = {
         attack: 2, 
         defense: 2, 
         speed: 1.6, 
-        goldDrop: [2, 5],
+        goldDrop: [3, 6],
         difficulty: 'easy',
         description: "A sturdy goat navigating the steep hills.",
         lootTable: [
@@ -19,7 +19,7 @@ const GRIZZLY_HILLS_MONSTER_DATA = {
         attack: 3, 
         defense: 1, 
         speed: 1.4, 
-        goldDrop: [4, 11],
+        goldDrop: [4, 10],
         difficulty: 'medium',
         description: "A sleek predator stalking the rocky terrain.",
         lootTable: [
@@ -34,7 +34,7 @@ const GRIZZLY_HILLS_MONSTER_DATA = {
         attack: 5, 
         defense: 6, 
         speed: 2.2, 
-        goldDrop: [6, 12],
+        goldDrop: [5, 10],
         isMiniBoss: true,
         enrageThreshold: 0.3,
         enrageAttackMultiplier: 3,

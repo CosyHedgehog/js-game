@@ -44,20 +44,6 @@ class EventsUI {
                 cardContent.appendChild(difficultyBadge);
             }
 
-            if (eventType === 'weapon_merchant' && encounter.discountPercent) {
-                const discountBadge = document.createElement('div');
-                discountBadge.className = `difficulty-badge difficulty-easy`;
-                discountBadge.textContent = `${encounter.discountPercent}% OFF`;
-                discountBadge.style.backgroundColor = '#4CAF50';
-                discountBadge.style.position = 'absolute';
-                discountBadge.style.top = '8px';
-                discountBadge.style.right = '8px';
-                discountBadge.style.left = 'auto'; // Prevent stretching
-                discountBadge.style.fontSize = '0.8em';
-                discountBadge.style.padding = '3px 6px';
-                cardContent.appendChild(discountBadge);
-            }
-
             const eventIcon = document.createElement('span');
             eventIcon.className = 'event-icon';
             if (eventType === 'monster') {

@@ -1,4 +1,9 @@
 class Combat {
+    /** Extra gold from every monster with the Bounty talent. */
+    static BOUNTY = 3;
+    /** Seconds between the knives of the Hired Blade talent. */
+    static KNIFE_SECONDS = 6;
+
     constructor(player, enemy, game, ui) {
         this.player = player;
         this.enemy = {
@@ -14,10 +19,6 @@ class Combat {
             timedStunTimer: enemy.hasTimedStun ? enemy.timedStunInterval : null,
             ferocityActive: false,
             ferocityTimer: 0,
-            regenerationActive: enemy.name === 'Moss Giant',
-            regenerationTimer: enemy.name === 'Moss Giant' ? 5 : 0,
-            regenerationAmount: enemy.regenerationAmount || 0,
-            regenerationInterval: enemy.name === 'Moss Giant' ? 5 : null,
             coat: enemy.slimeCoat || 0,
             coatTimer: 0,
             currentForm: enemy.initialForm || null,
@@ -29,15 +30,12 @@ class Combat {
         this.game = game;
         this.ui = ui;
 
-        // What the hero's talents have done so far in this fight. The first two count uses left, which a link can add to.
-        this.openingStrikes = player.hasTalent('opening_strike') ? 1 : 0;
-        this.braces = player.hasTalent('brace') ? 1 : 0;
-        this.usedRiposte = false;
-        this.mealReady = false;
-        this.counterReady = false;
-        this.hasEaten = false;
-        this.usedLastStand = false;
-        this.safeSeconds = 0;
+        // What the hero's talents are up to in this fight.
+        this.openingReady = player.hasTalent('opening_strike');
+        this.shieldReady = player.hasTalent('shield_up');
+        this.secondHitIn = 0; // Seconds until the second hit of Double Strike.
+        this.toughSeconds = 0; // How long Tough Cookie still doubles the hero's defense.
+        this.knifeIn = player.hasTalent('hired_blade') ? Combat.KNIFE_SECONDS : Infinity;
 
         this.isOver = false; // True once either side has fallen.
         this.intervalId = null;
@@ -157,13 +155,15 @@ class Combat {
 
         const tickSeconds = (delta / 1000) * this.speedMultiplier;
         const scaledTimeScale = this.timeScale * this.speedMultiplier;
+        // Repeated subtraction leaves a speck behind at some speeds (1.2s, 1s), which would delay the hit by a tick.
+        const countDown = (timer) => timer - scaledTimeScale > 0.0001 ? timer - scaledTimeScale : 0;
         
         let playerActed = false;
         let enemyActed = false;
         let poisonDamageThisTick = 0;
 
         if (!this.player.attackTimerPaused) {
-            this.player.attackTimer = Math.max(0, this.player.attackTimer - scaledTimeScale);
+            this.player.attackTimer = countDown(this.player.attackTimer);
         }
         if (this.player.pendingActionDelay > 0) {
             this.player.pendingActionDelay = Math.max(0, this.player.pendingActionDelay - scaledTimeScale);
@@ -183,8 +183,7 @@ class Combat {
                 this.ui.renderInventory();
             }
         }
-        this.safeSeconds = Math.max(0, this.safeSeconds - scaledTimeScale);
-        this.enemy.attackTimer = Math.max(0, this.enemy.attackTimer - scaledTimeScale);
+        this.enemy.attackTimer = countDown(this.enemy.attackTimer);
         if (this.enemy.breathAttackTimer !== null) {
             this.enemy.breathAttackTimer = Math.max(0, this.enemy.breathAttackTimer - scaledTimeScale);
         }
@@ -231,25 +230,6 @@ class Combat {
             if (burn.timeRemaining <= 0) {
                 this.game.addLog("The fire subsides.");
                 delete this.player.activeEffects.burning;
-            }
-        }
-
-        if (this.enemy.regenerationActive) {
-            this.enemy.regenerationTimer = Math.max(0, this.enemy.regenerationTimer - scaledTimeScale);
-            if (this.enemy.regenerationTimer <= 0) {
-                const potentialHeal = this.enemy.regenerationAmount;
-                const actualHeal = (this.enemy.health < this.enemy.maxHealth) ? potentialHeal : 0;
-
-                if (actualHeal > 0) {
-                    this.enemy.health = Math.min(this.enemy.maxHealth, this.enemy.health + actualHeal);
-                    this.game.addLog(`<span style="color: #66bb6a;">${this.enemy.name} regenerates ${actualHeal} health.</span>`);
-                } else {
-                    this.game.addLog(`<span style="color: #a0a0a0;">${this.enemy.name} tries to regenerate, but is already at full health.</span>`);
-                }
-
-                this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, actualHeal, 0, true);
-
-                this.enemy.regenerationTimer = 5;
             }
         }
 
@@ -377,14 +357,14 @@ class Combat {
             this.enemy.breathAttackInterval,
             this.enemy.timedStunTimer,
             this.enemy.timedStunInterval,
-            this.enemy.regenerationTimer,
-            this.enemy.regenerationInterval,
             this.enemy.formSwitchTimer,
             this.enemy.formSwitchInterval,
             this.enemy.currentForm
         );
         this.ui.updateCombatStats(this.player, this.enemy);
         this.ui.stage.tick(this.player, this.enemy);
+        this.tickTalents(scaledTimeScale);
+        if (this.isOver) return;
         if (!this.player.attackTimerPaused && this.player.attackTimer <= 0) {
             this.playerAttack();
             playerActed = true;
@@ -421,25 +401,51 @@ class Combat {
 
     /** Called by the hero when they eat, but not when they drink a potion. */
     ate() {
-        if (!this.hasEaten && this.player.hasTalent('hearty_meal')) {
-            this.braces++;
-            this.showTalent('hearty_meal', '.player-side', 'Brace is ready again.');
-        }
-        this.hasEaten = true;
-        if (this.player.hasTalent('hunters_meal')) this.mealReady = true;
+        if (!this.player.hasTalent('tough_cookie')) return;
+        this.toughSeconds = 4;
+        this.showTalent('tough_cookie', '.player-side', 'Your defense is doubled for 4 seconds.');
     }
 
-    /** Called by the hero when Last Stand saves them. */
-    lastStand() {
-        this.usedLastStand = true;
-        this.safeSeconds = 1.5;
-        this.showTalent('last_stand', '.player-side', 'You cling on, and nothing can hurt you for 1.5 seconds.');
-        this.ui.stage.sayBriefly('Last Stand!');
+    /** The talents that run on a clock of their own. */
+    tickTalents(seconds) {
+        const isDone = (timeLeft) => timeLeft < 0.01;
+        if (this.toughSeconds > 0) {
+            this.toughSeconds -= seconds;
+            if (isDone(this.toughSeconds)) {
+                this.toughSeconds = 0;
+                this.ui.updatePlayerStats();
+            }
+        }
+        if (this.secondHitIn > 0) {
+            this.secondHitIn -= seconds;
+            if (isDone(this.secondHitIn)) {
+                this.secondHitIn = 0;
+                this.showTalent('double_strike', '.enemy-side', 'You hit again.');
+                this.strike(true);
+                if (this.isOver) return;
+            }
+        }
+        this.knifeIn -= seconds;
+        if (isDone(this.knifeIn)) {
+            this.knifeIn = Combat.KNIFE_SECONDS;
+            this.game.addLog(`<span style="color: #ecc26a; font-weight: bold;">Hired Blade!</span> A knife hits ${this.enemy.name} for 1 damage.`);
+            this.ui.stage.knifeLanded();
+            this.damageEnemy(1);
+            this.checkCombatEnd();
+        }
     }
 
     playerAttack() {
         this.player.attacksCount++;
+        this.strike();
+        if (!this.isOver && this.player.hasTalent('double_strike') && this.player.attacksCount % 4 === 0) {
+            this.secondHitIn = 0.3;
+            this.ui.stage.swing('player', 300 / this.speedMultiplier);
+        }
+    }
 
+    /** One hit of the hero's weapon. An attack can have a second one, which doesn't count as another attack. */
+    strike(isSecondHit = false) {
         const playerAttackRoll = this.game.rollDamage(this.player.getAttack());
         
         // Relic: Attacks no longer rolls for 0
@@ -448,13 +454,15 @@ class Combat {
             finalPlayerAttackRoll = 1;
         }
 
-        let enemyDefenseRoll = this.game.rollDamage(this.enemy.currentDefense || 0);
-        if (this.player.hasTalent('find_the_gap') && this.player.attacksCount % 5 === 0) {
-            if (enemyDefenseRoll > 0 && finalPlayerAttackRoll > 0) this.showTalent('find_the_gap', '.enemy-side', `You slip past ${this.enemy.name}'s defense.`);
-            enemyDefenseRoll = 0;
-        }
+        const enemyDefenseRoll = this.game.rollDamage(this.enemy.currentDefense || 0);
         const actualBlocked = Math.min(finalPlayerAttackRoll, enemyDefenseRoll);
         let damageDealt = Math.max(0, finalPlayerAttackRoll - enemyDefenseRoll);
+
+        if (this.openingReady) {
+            this.openingReady = false;
+            damageDealt += 2;
+            this.showTalent('opening_strike', '.enemy-side', '2 more damage.');
+        }
 
         // Relic: Every 5 hits deal double damage
         if (damageDealt > 0) {
@@ -462,24 +470,6 @@ class Combat {
             if (this.player.hasRelic('relic_double_damage_every_5') && this.player.hitsCount % 5 === 0) {
                 damageDealt *= 2;
                 this.game.addLog(`<span style="color: #ffeb3b; font-weight: bold;">Relic! Double Damage!</span>`);
-            }
-        }
-
-        if (damageDealt > 0) {
-            if (this.openingStrikes > 0) {
-                this.openingStrikes--;
-                damageDealt += 2;
-                this.showTalent('opening_strike', '.enemy-side', '2 extra damage.');
-            }
-            if (this.counterReady) {
-                damageDealt += 1;
-                this.counterReady = false;
-                this.showTalent('counter', '.enemy-side', '1 extra damage.');
-            }
-            if (this.mealReady) {
-                damageDealt += 1;
-                this.mealReady = false;
-                this.showTalent('hunters_meal', '.enemy-side', '1 extra damage.');
             }
         }
 
@@ -504,7 +494,7 @@ class Combat {
         }
 
         // Relic: Every 3 attacks heal 1
-        if (this.player.hasRelic('relic_heal_every_3_attacks') && this.player.attacksCount % 3 === 0) {
+        if (!isSecondHit && this.player.hasRelic('relic_heal_every_3_attacks') && this.player.attacksCount % 3 === 0) {
             const healed = this.player.heal(1);
             if (healed > 0) {
                 this.game.addLog(`<span style="color: #4CAF50;">Relic heals you for 1 HP.</span>`);
@@ -569,9 +559,18 @@ class Combat {
         if (damage > soaked) this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, damage - soaked, 0, false);
     }
 
-    /** The Thick Skin talent takes 1 off big hits. */
+    /** What the hero's talents leave of a hit that would hurt. Returns the damage that is left. */
     softenHit(damage) {
-        return damage >= 4 && this.player.hasTalent('thick_skin') ? damage - 1 : damage;
+        if (damage > 0 && this.shieldReady) {
+            this.shieldReady = false;
+            this.showTalent('shield_up', '.player-side', `You block all ${damage} damage.`);
+            return 0;
+        }
+        if (damage > 4 && this.player.hasTalent('thick_skin')) {
+            this.showTalent('thick_skin', '.player-side', 'The hit does 1 less damage.');
+            return damage - 1;
+        }
+        return damage;
     }
 
     enemyAttack() {
@@ -587,20 +586,12 @@ class Combat {
         let actualBlocked = Math.min(enemyAttackRoll, finalPlayerDefenseRoll);
         let damageDealt = this.softenHit(Math.max(0, enemyAttackRoll - finalPlayerDefenseRoll));
 
-        if (damageDealt > 0 && this.braces > 0) {
-            this.braces--;
-            const braced = Math.min(2, damageDealt);
-            damageDealt -= braced;
-            this.showTalent('brace', '.player-side', `The hit does ${braced} less damage.`);
-            if (!this.usedRiposte && this.player.hasTalent('riposte')) {
-                this.usedRiposte = true;
-                this.openingStrikes++;
-                this.showTalent('riposte', '.enemy-side', 'Opening Strike is ready again.');
-            }
-        }
         damageDealt = this.player.loseHealth(damageDealt);
         if (damageDealt === 0) actualBlocked = enemyAttackRoll;
-        if (damageDealt === 0 && actualBlocked >= 2 && this.player.hasTalent('counter')) this.counterReady = true;
+        if (actualBlocked >= 3 && this.player.hasTalent('counter')) {
+            this.player.attackTimer = Math.max(0, this.player.attackTimer - 0.3);
+            this.showTalent('counter', '.player-side', 'Your next attack comes 0.3s sooner.');
+        }
         
         // Relic: Reflect 1 damage per attack
         if (this.player.hasRelic('relic_reflect_damage')) {
@@ -694,8 +685,6 @@ class Combat {
                     this.enemy.breathAttackInterval,
                     this.enemy.timedStunTimer,
                     this.enemy.timedStunInterval,
-                    this.enemy.regenerationTimer,
-                    this.enemy.regenerationInterval,
                     this.enemy.formSwitchTimer,
                     this.enemy.formSwitchInterval,
                     this.enemy.currentForm
@@ -725,7 +714,8 @@ class Combat {
 
             this.game.addLog(`You defeated the ${this.enemy.name}!`);
             this.ui.stage.say(`${this.enemy.name} is slain`);
-            this.ui.stage.die('enemy');
+            if (this.isSeamlessEnd) this.ui.stage.stagger();
+            else this.ui.stage.die('enemy');
             clearInterval(this.intervalId); this.intervalId = null;
             this.isOver = true;
 
@@ -753,6 +743,9 @@ class Combat {
 
         return combatEnded;
     }
+
+    /** True when the ending carries straight on from this fight. */
+    get isSeamlessEnd() { return this.enemy.name === MONSTERS[FINAL_BOSS].name && Boolean(EndUI.VICTORIES[EndUI.victory].seamless); }
 
     endCombat(playerWon, ranAway = false) {
         this.player.resetCombatBuffs();
@@ -785,11 +778,6 @@ class Combat {
                 else if (this.enemy.difficulty === 'hard') xpGain = 3;
             }
             
-            if (this.player.isTrophy(this.enemy)) {
-                xpGain += 1;
-                this.showTalent('trophy_hunter', '.player-side', '1 extra XP.');
-            }
-
             // TOTAL XP = xpGain + 1 (for node completion)
             const totalXp = xpGain + 1;
             
@@ -811,6 +799,11 @@ class Combat {
 
             this.game.addLog(`You defeated the ${this.enemy.name}!`);
 
+            if (this.isSeamlessEnd) {
+                this.game.endGame(true);
+                return;
+            }
+
             let goldDropped = this.game.getRandomInt(this.enemy.goldDrop[0], this.enemy.goldDrop[1]);
             
             // Relic: +5 gold per monster kill
@@ -818,6 +811,8 @@ class Combat {
                 goldDropped += 5;
             }
             
+            if (this.player.hasTalent('bounty')) goldDropped += Combat.BOUNTY;
+
             // Relic: Bosses drop 25 more gold
             if (this.player.hasRelic('relic_boss_gold_bonus') && this.enemy.isBoss) {
                 goldDropped += 25;
@@ -872,7 +867,7 @@ class Combat {
                     }
                 });
             }
-            if (this.player.hasTalent('forager') && !droppedItems.some(item => FOOD[item.id])) {
+            if (this.player.hasTalent('forager')) {
                 droppedItems.push({ ...this.game.createItem(COMMON_FOOD[this.game.getRandomInt(0, COMMON_FOOD.length - 1)]), selected: true });
             }
 

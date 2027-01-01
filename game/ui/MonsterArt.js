@@ -102,31 +102,42 @@ const MonsterArt = {
         <path d="M-34-60L-13-51M-3-51L18-60" stroke="#140f1c" stroke-width="4"/>
         <path d="M-24-32l6-5l6 5l6-5l6 5l6-5" fill="none" stroke="#140f1c" stroke-width="4"/>`,
 
-    globulus: () => `
-        <path class="o" d="M-92 0Q-104-34-80-58Q-82-104-42-114Q-10-144 32-120Q74-112 74-66Q94-38 84 0Q66 8 48-2Q28 9 6 0Q-18 9-42-1Q-66 8-92 0Z" fill="#7fae35"/>
-        <path d="M32-120Q74-112 74-66Q94-38 84 0Q66 8 48-2Q36 4 24 4Q66-50 32-120Z" fill="#5f8a29"/>
-        <path d="M-68-66Q-68-96-40-102" fill="none" stroke="#d9f08c" stroke-width="8"/>
-        <g opacity=".85">
-            <path class="o" style="stroke-width:3" d="M34-38L62-72L68-74L67-67L40-32Z" fill="#cfd6df"/><path d="M29-44L44-28M34-34L25-25" stroke="#6b4430" stroke-width="6"/>
-            <path class="o" style="stroke-width:3" d="M8-116h12v10q10 5 8 16q-4 8-14 8q-12 0-14-9q0-10 8-15Z" fill="#c9476a"/>
-            <path d="M-76-22L-52-14" stroke="#f1e6cf" stroke-width="6"/><circle cx="-78" cy="-26" r="4" fill="#f1e6cf"/><circle cx="-80" cy="-19" r="4" fill="#f1e6cf"/><circle cx="-49" cy="-17" r="4" fill="#f1e6cf"/><circle cx="-51" cy="-10" r="4" fill="#f1e6cf"/>
-        </g>
-        <path class="eye-glow" d="M-46-78h40" stroke="#ff4b4b" stroke-width="26"/>
-        <circle class="o" cx="-48" cy="-78" r="16" fill="#f1f7d6"/><circle class="eye" cx="-53" cy="-76" r="7" fill="#33491a"/>
-        <circle class="o" cx="-10" cy="-84" r="11" fill="#f1f7d6"/><circle class="eye" cx="-14" cy="-83" r="5" fill="#33491a"/>
-        <path class="o" d="M-68-50Q-32-38 8-52Q4-18-28-16Q-60-18-68-50Z" fill="#2c3d17"/>
-        <path d="M-52-46Q-52-28-47-28Q-42-28-42-43ZM-14-46Q-14-32-9-32Q-4-32-4-48Z" fill="#7fae35"/>
-        <circle cx="48" cy="-94" r="5" fill="#b5d95f"/><circle cx="58" cy="-24" r="6" fill="#b5d95f"/><circle cx="20" cy="-62" r="4" fill="#b5d95f"/>`,
+    miremaw: () => `
+        <path class="o" d="M44-106L59-141L71-136L58-98Z" fill="#cfd6df"/>
+        <path d="M66-142L74-160" stroke="#140f1c" stroke-width="14"/><path d="M66-142L74-160" stroke="#8a6540" stroke-width="6"/>
+        <path d="M52-147L80-135" stroke="#140f1c" stroke-width="15"/><path d="M53-146.500L79-135.500" stroke="#d9a441" stroke-width="7"/><circle class="o" style="stroke-width:3" cx="76" cy="-164" r="5" fill="#d9a441"/>
+        <path class="o" d="M-40-122L-50-150L-22-130ZM-12-134L-8-166L14-134ZM22-132L32-156L44-124Z" fill="#d8cba6"/>
+        <path class="o" d="M-98 0Q-110-20-90-40Q-102-86-76-112Q-46-142 2-138Q56-134 74-92Q100-58 90-20Q100-6 90 0Q66 9 46-2Q26 10 4 0Q-18 10-42-1Q-66 9-98 0Z" fill="#4b6b33"/>
+        <path d="M2-138Q56-134 74-92Q100-58 90-20Q100-6 90 0Q66 9 46-2Q34 5 20 4Q74-44 2-138Z" fill="#344d27"/>
+        <path d="M-82-92Q-70-118-42-126" fill="none" stroke="#7f9f4a" stroke-width="6"/>
+        <path class="o" d="M-28-136Q0-148 34-134Q62-122 74-94L62-100L58-82L44-106L32-92L20-116L4-106L-6-124L-20-116Z" fill="#26381f"/>
+        <path class="o" d="M-92-68Q-54-94-10-86Q28-80 38-56Q36-12-18-7Q-74-4-88-28Q-97-48-92-68Z" fill="#180f1a"/>
+        <path d="M-66-42Q-34-64 12-44Q10-20-24-16Q-58-16-66-42Z" fill="#5c1f35"/><path d="M-46-34Q-24-46-2-34Q-6-22-24-21Q-42-22-46-34Z" fill="#8f2f45"/>
+        <path d="M-58-78Q-60-50-56-20M-6-84Q0-50-4-14" fill="none" stroke="#7f9f4a" stroke-width="4"/>
+        <path class="o" style="stroke-width:3" d="M-86-32L-80-48L-70-20L-61-37L-50-12L-38-32L-26-12L-12-30L0-14L10-34L20-20L30-36Q20-10-18-7Q-74-4-86-32Z" fill="#e8dcb8"/>
+        <path class="o" style="stroke-width:3" d="M-92-68Q-54-94-10-86Q28-80 38-56L29-46L21-66L11-40L1-76L-14-44L-27-80L-40-46L-52-81L-64-46L-74-75L-83-50Z" fill="#f1e6cf"/>
+        <path class="o" d="M-96-70Q-94-98-60-104Q-8-112 26-92Q44-80 42-54Q28-76-10-82Q-54-90-96-66Z" fill="#4b6b33"/>
+        <path d="M-60-102v.1M16-90Q34-78 40-60" fill="none" stroke="#344d27" stroke-width="5"/>
+        <path class="eye-glow" d="M-70-100h66" stroke="#ff4b4b" stroke-width="18"/>
+        <path class="o" style="stroke-width:3" d="M-80-102L-52-94Q-56-82-68-84Q-78-88-80-102Z" fill="#ffc93c"/><path class="o" style="stroke-width:3" d="M-34-94L0-106Q2-88-14-85Q-28-84-34-94Z" fill="#ffc93c"/>
+        <path d="M-66-96L-65-87M-15-99L-14-87" stroke="#140f1c" stroke-width="5"/>
+        <path d="M-86-108L-50-96M-36-96L6-112" stroke="#140f1c" stroke-width="7"/>
+        <circle class="o" style="stroke-width:3" cx="-44" cy="-113" r="5" fill="#ffc93c"/><circle class="o" style="stroke-width:3" cx="-24" cy="-118" r="4" fill="#ffc93c"/>
+        <path d="M-78-4v-8M-30 0v-5M34-2v-10" stroke="#7f9f4a" stroke-width="5"/>
+        <g class="strike" style="transform-origin:58px -34px">
+            <path class="o" d="M40-22Q72-30 76-58Q78-84 62-98L50-120L70-110L76-130L82-108L97-114L89-96Q100-64 89-34Q78-8 50-6Z" fill="#4b6b33"/>
+            <path d="M89-96Q100-64 89-34Q78-8 54-8Q86-28 84-62Q84-82 78-94Z" fill="#344d27"/>
+        </g>`,
 
     /** Drawn over the monster that wears it. */
     slime_coat: () => `
         <g class="coat">
-            <path d="M-104 2Q-120-38-92-68Q-92-114-46-128Q-10-158 38-134Q88-124 88-70Q110-38 98 2Q78 14 56 4Q34 16 10 4Q-16 16-44 4Q-74 14-104 2Z" fill="#c6f07a" fill-opacity=".42" stroke="#e4ffa8" stroke-width="5"/>
-            <path d="M-88-62Q-84-104-50-116M-24-134Q-6-142 10-140" fill="none" stroke="#fbffe8" stroke-width="7" opacity=".85"/>
-            <path d="M82-52Q90-34 86-18" fill="none" stroke="#fbffe8" stroke-width="5" opacity=".6"/>
+            <path d="M-106 3Q-122-28-104-52Q-112-102-82-124Q-46-152 2-148Q60-148 90-130Q110-122 102-92Q112-58 101-28Q110-8 100 3Q78 14 56 4Q34 16 10 4Q-16 16-44 4Q-74 14-106 3Z" fill="#c6f07a" fill-opacity=".3" stroke="#e4ffa8" stroke-width="5"/>
+            <path d="M-96-66Q-98-98-76-114M-46-134Q-28-141-10-141" fill="none" stroke="#fbffe8" stroke-width="7" opacity=".85"/>
+            <path d="M101-70Q103-48 95-28" fill="none" stroke="#fbffe8" stroke-width="5" opacity=".6"/>
         </g>`,
 
-    /* ---------- Grizzly Hills and Twisted Forest ---------- */
+    /* ---------- Grizzly Hills ---------- */
 
     mountain_goat: () => `
         <g class="tail"><path class="o" d="M44-76Q54-100 72-94Q70-76 52-66Z" fill="#f1ead9"/></g>
@@ -182,6 +193,60 @@ const MonsterArt = {
         <g class="strike" style="transform-origin:36px -88px">
             <path class="o" d="M18-100Q46-112 58-90Q54-60 22-50L-14-50Q-26-60-18-72L10-76Z" fill="#6b4226"/>
             <path class="o" d="M-14-72L-34-70L-20-62L-38-56L-20-54L-30-42L-8-48Z" fill="#f1e6cf"/>
+        </g>`,
+
+    /* ---------- Twisted Forest ---------- */
+
+    twigling: () => `
+        ${MonsterArt.limb('M12-34L22-16L14-3L4-3', '#6f4e33', 7)}
+        ${MonsterArt.limb('M-24-54L-48-44L-62-58M-62-58L-78-54M-62-58L-74-72M-62-58L-60-76', '#6f4e33', 5)}
+        <g class="tail">
+            <path class="o" d="M-4-106Q-34-116-36-142Q-8-138 0-108Z" fill="#7f9c3a"/>
+            <path class="o" d="M4-106Q22-116 46-134Q44-106 14-98Z" fill="#7f9c3a"/>
+            <path class="o" d="M-4-104Q-14-136 8-156Q24-132 10-104Z" fill="#a5c34c"/><path d="M4-110Q6-128 8-142" fill="none" stroke="#7f9c3a" stroke-width="4"/>
+        </g>
+        <path class="o" d="M-44-92L-58-108L-46-106L-46-120L-34-102ZM26-96L44-104L38-94L50-88L30-82Z" fill="#6f4e33"/>
+        <path class="o" d="M-42-92Q-28-108 0-108Q26-106 32-88Q36-64 22-52Q28-34 18-26L8-32L0-22L-10-32L-22-24Q-28-38-24-52Q-46-64-42-92Z" fill="#a0764a"/>
+        <path d="M8-108Q28-104 32-88Q36-64 22-52Q28-34 18-26L10-32Q14-50 8-58Q22-80 8-108Z" fill="#7d5938"/>
+        <path d="M-10-42L-12-50M2-36L2-46M-20-100L-16-94M0-102V-95" stroke="#6f4e33" stroke-width="4"/>
+        ${MonsterArt.limb('M-12-34L-22-18L-18-3L-30-3', '#a0764a', 7)}
+        <path class="eye-glow" d="M-32-82h32" stroke="#ff4b4b" stroke-width="22"/>
+        <ellipse class="o" cx="-29" cy="-82" rx="9" ry="11" fill="#1f1712"/><ellipse class="o" cx="-2" cy="-82" rx="11" ry="12" fill="#1f1712"/>
+        <circle class="eye" cx="-31" cy="-81" r="5" fill="#ffd24a"/><circle class="eye" cx="-5" cy="-81" r="6" fill="#ffd24a"/>
+        <path d="M-42-98L-22-91M-12-92L12-100" stroke="#140f1c" stroke-width="5"/>
+        <path class="o" style="stroke-width:3" d="M-34-64L-26-67L-20-62L-12-67L-6-62L6-68Q2-52-14-52Q-30-52-34-64Z" fill="#1f1712"/>
+        <g class="strike" style="transform-origin:18px -50px">
+            ${MonsterArt.limb('M18-50L44-56L52-80M52-80L42-98M52-80L56-102M52-80L70-94', '#a0764a', 6)}
+            <path class="o" style="stroke-width:3" d="M44-58Q58-62 64-50Q52-44 44-54Z" fill="#a5c34c"/>
+        </g>`,
+
+    hollow_stag: () => `
+        ${MonsterArt.limb('M-18-50L-12-26L-19-12', '#39424a', 9)}${MonsterArt.limb('M30-54L44-32L35-12', '#39424a', 9)}
+        <path class="o" d="M-28-10H-12L-10 0H-32ZM26-10H42L44 0H22Z" fill="#241d2b"/>
+        <g class="tail"><path class="o" d="M56-82Q72-98 86-84Q78-76 84-64Q68-58 58-68Z" fill="#6f9348"/></g>
+        <path class="o" d="M-46-92Q-8-104 42-96Q68-86 66-60Q54-40 28-46Q0-36-28-42Q-54-54-46-92Z" fill="#56636b"/>
+        <path d="M-44-54Q-10-46 64-66Q56-40 28-46Q0-36-28-42Q-40-46-44-54Z" fill="#414c54"/>
+        <path class="o" d="M-12-84Q16-94 38-80Q42-60 20-54Q-8-52-16-64Q-18-76-12-84Z" fill="#17231d"/>
+        <ellipse class="flicker" cx="12" cy="-68" rx="15" ry="9" fill="#9be86a" opacity=".75"/>
+        <path d="M-2-87Q-10-70 0-54M13-89Q6-70 15-54M28-86Q24-70 29-57" fill="none" stroke="#140f1c" stroke-width="10"/>
+        <path d="M-2-87Q-10-70 0-54M13-89Q6-70 15-54M28-86Q24-70 29-57" fill="none" stroke="#e4dcc2" stroke-width="5"/>
+        <path class="o" d="M-30-100Q0-112 44-102Q62-96 62-82L50-88L42-76L30-90L16-82L4-94L-10-84L-24-90Z" fill="#6f9348"/>
+        ${MonsterArt.limb('M-34-50L-42-28L-35-13', '#56636b', 11)}${MonsterArt.limb('M50-58L62-32L53-13', '#56636b', 11)}
+        <path class="o" d="M-44-11H-25L-23 0H-48ZM43-11H61L64 0H39Z" fill="#332a3d"/>
+        <path class="o" d="M-52-54Q-66-90-56-126L-28-124Q-22-102-4-90L-22-50L-36-40Z" fill="#56636b"/>
+        <path class="o" d="M-32-126Q-12-116-4-92Q-8-72-18-60L-22-74L-32-60L-34-78L-46-68L-42-92Z" fill="#6f9348"/>
+        <g class="strike" style="transform-origin:-40px -112px">
+            ${MonsterArt.limb('M-56-132Q-80-142-84-166L-76-190M-80-154L-102-160L-108-180', '#5b4232', 6)}
+            <path class="o" d="M-34-128Q-16-138-6-130Q-14-114-34-114Z" fill="#56636b"/>
+            <path class="o" d="M-68-134Q-50-146-34-134Q-26-120-38-108L-60-98L-88-82Q-102-82-102-94Q-98-104-84-114Z" fill="#e4dcc2"/>
+            <path d="M-38-108L-60-98L-88-82Q-98-82-101-88Q-80-92-64-106Q-46-110-34-124Q-30-114-38-108Z" fill="#bdb391"/>
+            <path d="M-94-88l3 6M-84-91l3 7M-74-97l3 7" stroke="#140f1c" stroke-width="3"/>
+            <path d="M-95-96L-88-100" stroke="#140f1c" stroke-width="6"/>
+            <path class="eye-glow" d="M-64-120h16" stroke="#ff4b4b" stroke-width="18"/>
+            <path class="o" style="stroke-width:3" d="M-68-122Q-58-134-46-124Q-46-110-58-110Q-68-112-68-122Z" fill="#17231d"/><circle class="eye" cx="-58" cy="-119" r="5" fill="#b9f27c"/>
+            ${MonsterArt.limb('M-44-136Q-22-148-20-172L-30-198M-25-156L2-168L8-190M-20-174L-6-186', '#7a5a42', 7)}
+            <path class="o" style="stroke-width:3" d="M8-190Q0-206 12-214Q24-202 8-190ZM-30-198Q-46-200-46-212Q-30-214-30-198ZM-108-180Q-118-190-110-200Q-98-192-108-180Z" fill="#8fb357"/>
+            <path d="M-8-164Q-8-152-4-146M-84-168Q-88-160-86-150" fill="none" stroke="#8fb357" stroke-width="5"/>
         </g>`,
 
     /** Thornroot has a look for each form: dark and covered in spikes, or in blossom with glowing sap. */
@@ -397,10 +462,12 @@ Object.assign(ActorArt.enemies, {
     cave_bat: { scale: 0.85, draw: MonsterArt.cave_bat },
     giant_frog: { scale: 0.85, draw: MonsterArt.giant_frog },
     mutated_mushroom: { scale: 0.9, draw: MonsterArt.mutated_mushroom },
-    globulus: { scale: 0.93, draw: MonsterArt.globulus },
+    miremaw: { scale: 0.87, draw: MonsterArt.miremaw, view: '-116 -170 228 178' },
     mountain_goat: { scale: 0.85, draw: MonsterArt.mountain_goat },
     mountain_lion: { scale: 0.95, draw: MonsterArt.mountain_lion },
     raging_grizzly: { scale: 1.1, draw: MonsterArt.raging_grizzly, view: '-112 -160 208 168' },
+    twigling: { scale: 0.8, draw: MonsterArt.twigling, view: '-112 -160 208 168' },
+    hollow_stag: { scale: 0.95, draw: MonsterArt.hollow_stag, view: TALL_VIEW },
     thornroot: { scale: 1, draw: MonsterArt.thornroot, view: TALL_VIEW },
     hill_giant_grunt: { scale: 0.95, draw: MonsterArt.hill_giant_grunt, view: '-112 -172 208 180' },
     moss_giant: { scale: 1, draw: MonsterArt.moss_giant, view: '-112 -172 208 180' },

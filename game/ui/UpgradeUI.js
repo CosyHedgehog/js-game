@@ -24,7 +24,9 @@ class UpgradeUI {
         this.ui.game.state = 'upgrade';
         this.title = title;
         this.modes = modes;
-        this.mode = modes.find(mode => this.canUse(mode)) || modes[0];
+        // A second improvement starts on the same tab as the first, or else on one where the same item can be improved again.
+        const likely = count ? [...modes.filter(mode => mode === this.mode), ...modes.filter(mode => this.choiceFor(mode, improved))] : [];
+        this.mode = [...likely, ...modes].find(mode => this.canUse(mode)) || modes[0];
         this.usesHammer = usesHammer;
         const canImproveAgain = improved && this.mode.choices().some(choice => choice.item === improved && !this.isDone(this.mode, choice));
         this.item = canImproveAgain ? improved : null;
@@ -67,12 +69,11 @@ class UpgradeUI {
         this.draw();
     }
 
-    get hammer() { return this.player.inventory.find(item => item?.id === 'blacksmith_hammer'); }
-    get hasHammer() { return this.usesHammer && Boolean(this.hammer); }
+    get hasHammer() { return this.usesHammer && this.player.hasItem('blacksmith_hammer'); }
     get allowed() { return this.hasHammer ? 2 : this.station.upgrades || 1; }
 
     get note() {
-        if (this.count) return this.hasHammer ? `One more! Your hammer will ${this.player.willSurviveUse(this.hammer) ? 'last for another station' : 'break'} after this.` : 'One more!';
+        if (this.count) return this.hasHammer ? 'One more! Your hammer will break after this.' : 'One more!';
         return this.hasHammer ? 'Your hammer lets you improve twice here.' : this.allowed > 1 ? 'You can improve twice.' : '';
     }
 
@@ -163,7 +164,7 @@ class UpgradeUI {
         const count = this.count + 1;
         const canGoAgain = count < allowed && this.modes.some(mode => this.canUse(mode));
         const usedHammer = hasHammer && count === 2;
-        const brokeHammer = usedHammer && this.ui.game.breakTool('blacksmith_hammer');
+        if (usedHammer) this.ui.game.breakTool('blacksmith_hammer');
 
         WorkshopArt.act(this.area.querySelector('.work-scene'), this.ui, option.kind, improved);
         this.ui.resultUI.showOnUpgrade({
@@ -171,7 +172,7 @@ class UpgradeUI {
             title: `${option.done}!`,
             text: improved.name,
             changes: option.changes,
-            note: brokeHammer ? 'Your hammer broke.' : usedHammer ? 'Careful Hands: your hammer will last for one more station.' : '',
+            note: usedHammer ? 'Your hammer broke.' : '',
             onDone: canGoAgain ? () => this.render(station, count, improved) : station.onDone
         });
     }

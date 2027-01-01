@@ -52,9 +52,97 @@ class Fishing {
         this.showFishingAreaSelection();
         */
 
-        // NEW INSTANT WAY:
         this.game.addLog("You approach a rushing stream, looking for fish.");
-        this.startFishing('moderate');
+        const [fewest, most] = this.catchRange('moderate');
+        this.ui.renderPick({
+            title: 'Fishing',
+            text: 'The best fish are in the troll’s pool.',
+            scene: this.drawScene(),
+            options: [
+                {
+                    name: 'Fish from the bank', description: `Catch ${fewest}–${most} fish in peace`, picture: Icons.event('fishing'),
+                    run: () => this.startFishing('moderate')
+                },
+                {
+                    name: 'Raid the pool', description: 'Fight the River Troll for <b>3 Salmon</b>', picture: ActorArt.portrait('river_troll'),
+                    run: () => this.raid()
+                }
+            ],
+            onPick: ({ run }) => run()
+        });
+    }
+
+    /** The fewest and the most fish that can be caught with what the hero has. */
+    catchRange(areaKey) {
+        const { fishRange, requiresRod } = this.FISHING_AREAS[areaKey];
+        const { player } = this.game;
+        const range = requiresRod && !player.hasItem('fishing_rod') ? this.BARE_HANDS_RANGE : fishRange;
+        return range.map(count => count + (player.hasRelic('relic_fishing_bonus') ? 3 : 0));
+    }
+
+    /** The troll gets to shout before the fight starts. */
+    raid() {
+        const scene = document.querySelector('.pool-scene');
+        scene.classList.add('is-raid');
+        this.game.addLog('You wade into the pool. “MY fish!”');
+        setTimeout(() => {
+            // Something else, such as the debug menu, may have taken over meanwhile.
+            if (scene.isConnected && this.game.state === 'fishing') this.game.startEncounter({ type: 'monster', monsterId: 'river_troll' });
+        }, 1300);
+    }
+
+    /** The troll in his pool under a waterfall, and the hero on the bank. The movements are in css/theme.css. */
+    drawScene() {
+        const { shape, flat, line } = IconPen;
+        const INK = SceneArt.INK;
+        const wave = (y, colour, slow) => `<path class="pool-wave ${slow ? 'is-slow' : ''}" d="M-20 ${y}q10-7 20 0${'t20 0'.repeat(25)}V200H-20Z" fill="${colour}" stroke="none"/>`;
+        const salmon = '<path class="o" d="M0 0Q12-13 26-4L36-11 34 7 26 1Q12 10 0 0Z" fill="#f08a6a" stroke-width="2.5"/><path d="M4 2Q14 8 25 1Q14 4 4 2Z" fill="#ffd2b8" stroke="none"/><circle cx="7" cy="-2" r="1.700" fill="#1f1710" stroke="none"/>';
+        const ring = (x, y, late) => `<ellipse class="pool-ring" style="animation-delay:-${late}s" cx="${x}" cy="${y}" rx="17" ry="4" fill="none" stroke="#bfe6f2" stroke-width="2"/>`;
+        const reeds = (x, y, scale) => `<g transform="translate(${x} ${y}) scale(${scale})">${line('M0 0Q-2-24-8-38M5 0Q6-26 4-48M10 0Q14-20 20-32', INK, 5.5)}${line('M0 0Q-2-24-8-38M5 0Q6-26 4-48M10 0Q14-20 20-32', '#6f8f3a', 2.5)}${shape('M1-62Q4-66 7-62V-46H1ZM17-44Q21-47 23-43L20-29L15-31Z', '#8a5a35')}</g>`;
+        const rock = (x, y, w, h, colour = '#7d8378') => shape(`M${x - w} ${y}Q${x - w * 0.95} ${y - h} ${x - w * 0.3} ${y - h}Q${x + w * 0.7} ${y - h * 1.1} ${x + w} ${y}Z`, colour) +
+            flat(`M${x - w * 0.6} ${y - h * 0.5}Q${x - w * 0.4} ${y - h * 0.86} ${x + w * 0.1} ${y - h * 0.84}Q${x - w * 0.3} ${y - h * 0.6} ${x - w * 0.6} ${y - h * 0.5}Z`, '#a3a897');
+
+        const backdrop = `
+            <path d="M0 0H450V190H0Z" fill="url(#pool-sky)" stroke="none"/><circle cx="120" cy="42" r="20" fill="#fff3cf" stroke="none"/>
+            ${flat('M0 104Q70 62 150 92Q230 54 310 88Q380 64 450 96V130H0Z', '#6d9a80')}
+            ${flat('M0 112Q60 92 130 108T260 104V134H0Z', '#527d63')}`;
+
+        // A cliff on the right, with the waterfall that feeds the pool.
+        const cliff = `
+            ${shape('M252 132L264 78L286 66L296 26L330 14L364 20L388 6L460-4V140Z', '#7d8378')}
+            ${flat('M268 128L278 84L298 74L306 36L330 24L322 70L302 92L296 128Z', '#959b8c')}
+            ${shape('M284 30Q300 12 332 12Q366 4 392 2Q420-10 460-8V10Q430 4 412 16Q396 8 384 22Q364 14 346 26Q326 18 312 32Q298 26 284 30Z', '#6f8f3a')}
+            ${shape('M392 12H436V136H392Z', '#8cc3cf')}
+            <g class="pool-fall" fill="none" stroke="#e3f6fb" stroke-width="4"><path d="M401 16V134"/><path d="M414 10V134" style="animation-duration:.65s"/><path d="M427 14V134" style="animation-duration:.95s"/></g>`;
+
+        // A warning to other fishers: a fish with a line through it.
+        const sign = `<g transform="translate(150 158) rotate(-4)">
+            ${shape('M-4-34H4V4H-4Z', '#6b4430')}${shape('M-26-62L24-65L27-34L-24-31Z', '#b97d47')}
+            <g transform="translate(-15 -47) scale(.82)">${shape('M0 0Q12-12 24-3L33-10 32 7 24 2Q12 10 0 0Z', '#7cc4f2')}</g>
+            ${line('M-16-37L17-59', INK, 7)}${line('M-16-37L17-59', '#d8434b', 4)}</g>`;
+
+        const troll = ActorArt.forEnemy('river_troll');
+        return SceneArt.frame('pool-scene', SceneArt.fade('pool-sky', '#7fb4c4', '#f3dcaa'), `
+            ${backdrop}${cliff}
+            ${flat('M0 122H450V190H0Z', '#3f7f95')}
+            ${wave(133, '#3a768c', true)}
+            <g class="pool-foam">${flat('M384 138Q388 124 402 130Q410 120 420 130Q436 122 444 138Q414 148 384 138Z', '#e3f6fb')}</g>
+            ${rock(268, 142, 21, 17)}
+            <g transform="translate(250 136)"><g class="pool-jump">${salmon}</g></g>
+            <g transform="translate(326 188)" stroke="none"><g class="pool-troll"><g transform="scale(${0.8 * troll.scale})">${troll.draw()}</g></g></g>
+            ${wave(160, '#4f9ab0')}
+            ${line('M306 166q8-5 16 0M350 164q9-5 18 0M262 176h30M378 178h34', '#bfe6f2', 2.5)}
+            ${ring(330, 163, 0)}${ring(352, 166, 1.3)}
+            <g transform="translate(262 160)"><g class="pool-jump is-late">${salmon}</g></g>
+            ${rock(426, 182, 28, 24)}${rock(394, 190, 19, 14, '#6c7268')}
+            ${shape('M-10 150Q60 143 130 150Q186 154 204 168Q216 180 222 200H-10Z', '#5b7f3c')}
+            ${flat('M-10 158Q60 151 128 158Q178 162 196 176Q204 184 208 200H-10Z', '#6f9647')}
+            ${line('M24 170l3-7M31 171l4-8M108 180l3-7M115 181l4-8', '#4b6c31', 2.5)}
+            ${sign}
+            <g transform="translate(72 172)"><g class="pool-hero">${SceneArt.hero(this.game.player, [])}</g></g>
+            ${reeds(8, 192, 0.95)}${reeds(205, 192, 0.72)}
+            <g class="pool-bubble">${shape('M180 40H252Q260 40 260 48V58L280 66L260 70V72Q260 80 252 80H180Q172 80 172 72V48Q172 40 180 40Z', '#f7efd9')}
+                <text x="216" y="66" text-anchor="middle" fill="${INK}" stroke="none" style="font:800 17px 'Alegreya Sans',sans-serif">MY fish!</text></g>`);
     }
 
     showFishingAreaSelection() {

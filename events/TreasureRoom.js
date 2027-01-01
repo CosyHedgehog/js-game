@@ -1,8 +1,7 @@
-/** Two chests, and you can open one: a plain one with gold, or a locked one that uses up Thief's Tools. */
+/** Two chests, and you can open one: a plain one with gold, or a locked one that uses up Lockpicks. */
 class TreasureRoom {
-    static PLAIN_GOLD = [4, 8];
-    static LOCKED_GOLD = [5, 8];
-    static TALENT_GOLD = 5; // Extra in each chest with the Careful Hands talent.
+    static PLAIN_GOLD = [6, 11];
+    static LOCKED_GOLD = [7, 11];
 
     constructor(game, ui) {
         this.game = game;
@@ -10,11 +9,7 @@ class TreasureRoom {
     }
 
     handle() {
-        const { player } = this.game;
-        const tools = player.inventory.find(item => item?.id === 'thief_tools');
-        const canUnlock = Boolean(tools);
-        const extra = player.hasTalent('careful_hands') ? TreasureRoom.TALENT_GOLD : 0;
-        const [plainGold, lockedGold] = [TreasureRoom.PLAIN_GOLD, TreasureRoom.LOCKED_GOLD].map(range => range.map(gold => gold + extra));
+        const canUnlock = this.game.player.hasItem('thief_tools');
         this.game.state = 'treasure_room';
         this.game.addLog('You find two treasure chests.');
         this.ui.renderPick({
@@ -24,19 +19,18 @@ class TreasureRoom {
             options: [
                 {
                     name: 'Plain chest',
-                    description: `${plainGold.join('–')} gold`,
+                    description: `${TreasureRoom.PLAIN_GOLD.join('–')} gold`,
                     picture: Icons.event('treasure_room'),
-                    run: () => this.open('plain', plainGold, [], 'The lid creaks open…')
+                    run: () => this.open('plain', TreasureRoom.PLAIN_GOLD, [], 'The lid creaks open…')
                 },
                 {
                     name: 'Locked chest',
-                    description: `${lockedGold.join('–')} gold and a good weapon or piece of armour${canUnlock ? player.willSurviveUse(tools) ? ' (wears your tools)' : ' (breaks your tools)' : ''}`,
+                    description: `${TreasureRoom.LOCKED_GOLD.join('–')} gold, a ring and a good weapon or piece of armour${canUnlock ? ' (breaks your lockpicks)' : ''}`,
                     picture: Icons.event('locked_chest'),
-                    blocked: !canUnlock && 'Needs Thief’s Tools',
+                    blocked: !canUnlock && 'Needs Lockpicks',
                     run: () => {
-                        const isBroken = this.game.breakTool('thief_tools');
-                        const text = isBroken ? 'The lock clicks open, and your tools break.' : 'Careful Hands: the lock clicks open, and your tools hold.';
-                        this.open('locked', lockedGold, [this.game.createItem(this.pickGear())], text);
+                        this.game.breakTool('thief_tools');
+                        this.open('locked', TreasureRoom.LOCKED_GOLD, [this.pickOne(UNCOMMON_ITEMS, RARE_ITEMS), this.pickOne(SILVER_RINGS, GOLD_RINGS)].map(id => this.game.createItem(id)), 'The lock clicks open, and your lockpicks break.');
                     }
                 }
             ],
@@ -47,7 +41,7 @@ class TreasureRoom {
     /** Goes straight to the loot screen, where the hero opens the chest first. `kind` is "plain" or "locked". */
     open(kind, goldRange, items, doing) {
         const gold = this.game.getRandomInt(...goldRange);
-        this.game.addLog(`You open the ${kind} chest and find ${[`${gold} gold`, ...items.map(item => item.name)].join(' and ')}!`);
+        this.game.addLog(`You open the ${kind} chest and find ${[`${gold} gold`, ...items.map(item => item.name)].join(', ')}!`);
         this.game.enterLootState(gold, items, 'Treasure!', { from: 'chest', kind, doing });
     }
 
@@ -95,11 +89,10 @@ class TreasureRoom {
             ${loot}`);
     }
 
-    /** Iron gear for the first 10 rounds, steel for the last 10, and either in between. */
-    pickGear() {
+    /** Iron gear and silver rings for the first 10 rounds, steel and gold for the last 10, and either in between. */
+    pickOne(early, late) {
         const { currentRound } = this.game;
-        const steelChance = currentRound <= 10 ? 0 : currentRound <= 20 ? 0.5 : 1;
-        const [id] = PickUI.sample(Math.random() < steelChance ? RARE_ITEMS : UNCOMMON_ITEMS, 1);
-        return id;
+        const lateChance = currentRound <= 10 ? 0 : currentRound <= 20 ? 0.5 : 1;
+        return PickUI.sample(Math.random() < lateChance ? late : early, 1)[0];
     }
 }

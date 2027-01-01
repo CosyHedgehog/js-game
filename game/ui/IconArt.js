@@ -36,8 +36,11 @@ const Icons = (() => {
             `<g transform="rotate(-24 32 9)">${shape('M22 7H46V11H22Z', WOOD) + shape('M18 1H27V17H18Z', STEEL)}</g>` + line('M10 14L7 11M15 10V6M6 17H3', '#ffd65a', 2.500),
         weapon_station: shape('M8 45L16 27H26L34 45Z', WOOD) + dot(21, 28, 15, '#a39bb0') + `<circle cx="21" cy="28" r="9.500" fill="#8b829b" stroke="none"/>` + dot(21, 28, 3.500, BRASS) +
             `<g transform="translate(27 9) rotate(78) scale(.82) translate(-24 -24)">${uprightSword}</g>` + line('M41 19L46 21M39 25L43 29', '#ffd65a', 2.500),
-        armour_station: `<g transform="translate(-4 2) scale(.94)">${shape('M7 8Q24 1 41 8Q42 33 24 46Q6 33 7 8Z', '#3f86c9') + flat('M24 5.500Q32 5 39.800 9Q40 32 24 44.400Z', '#2f679e') + line('M24 5V44M8 21H40', BONE, 3.500)}</g>` +
-            `<g transform="translate(32 30) rotate(35) scale(.72) translate(-24 -24)">${shape('M21 16H27V46H21Z', WOOD) + shape('M9 4H39V18H9Z', IRON)}</g>`,
+        armour_station: shape('M21 34H27V41H37V46H11V41H21Z', WOOD) + shape('M21.500 6H26.500V18H21.500Z', WOOD) + dot(24, 5, 4, WOOD) +
+            shape('M15 9Q24 19 33 9L36 10V21Q38 29 34 37Q24 41 14 37Q10 29 12 21V10Z', STEEL) + flat('M24 15.200Q29 14.500 33.400 10.600L34.700 11V21.300Q36.500 29 33 36Q29 38 24 38.300Z', STEEL_DARK) +
+            line('M24 16V31', INK, 2) + shape('M13 30Q24 34 35 30Q35.500 34 34 37Q24 41 14 37Q12.500 34 13 30Z', BRASS) +
+            shape('M16 8L14 21Q8 24 3 20Q2 10 9 7Q13 6 16 8Z', STEEL) + shape('M32 8L34 21Q40 24 45 20Q46 10 39 7Q35 6 32 8Z', STEEL_DARK) +
+            `<g transform="translate(37 33) rotate(35) scale(.58) translate(-24 -24)">${shape('M21 16H27V46H21Z', WOOD) + shape('M9 4H39V18H9Z', IRON)}</g>`,
         fishing: line('M5 44Q14 20 34 4', INK, 6.500) + line('M5 44Q14 20 34 4', WOOD, 3) + line('M34 4Q40 8 38 17', '#dfe9f5', 1.800) +
             `<g transform="translate(35 30) rotate(78) scale(.62) translate(-24 -24)">${fishShape('#4c9ed0', '#2f6f9e')}</g>` + dot(12, 31, 4, BRASS),
         relic_room: flat('M24 0L28 12L42 6L34 18L48 22L34 27L40 38H8L14 27L0 22L14 18L6 6L20 12Z', '#5a4a7d') + shape('M14 14L19 7H29L34 14L24 32Z', '#a86be0') + flat('M24 8.300H28.300L32.500 14H24Z', '#d9b3ff') +
@@ -49,6 +52,10 @@ const Icons = (() => {
         // Not events: these are used inside screens and in the debug menu.
         campfire: line('M9 43L39 36M9 36L39 43', INK, 8) + line('M9 43L39 36M9 36L39 43', WOOD, 4) + fire(24, 38, 1),
         flame: fire(24, 44, 1.200),
+        warm_hands: fire(24, 43, 1.100) + [-1, 1].map(side => `<g transform="translate(${24 - side * 18.5} 36) scale(${side * 0.9} .9) rotate(4)">` +
+            shape('M-6 0Q-8-8-6-14L-3-22Q0-26 3-22L3-12Q8-16 10-12Q11-8 5 0Z', '#e7b58f') + line('M-2-13L-.5-19', '#b98362', 1.800) + shape('M-7-1H7L6 10H-8Z', '#3f7d78') + '</g>').join(''),
+        cook: fire(24, 45, 1) + line('M3 30L46 8', INK, 6) + line('M3 30L46 8', WOOD, 2.800) + '<g transform="translate(25 18) rotate(-27)">' +
+            shape('M9 0L18-7Q16 0 18 7Z', '#8f4317') + shape('M-15 0Q-8-10 1-9Q9-7 12 0Q9 7 1 9Q-8 10-15 0Z', '#cf7a2b') + line('M-2-5L0 5M4-5L6 4', '#5a2d14', 2) + dot(-9, -2, 1.200, INK) + '</g>',
         rod: line('M5 45Q16 18 44 6', INK, 6.5) + line('M5 45Q16 18 44 6', WOOD, 3) + dot(12, 31, 4, BRASS),
         choices: shape('M21 12H27V46H21Z', GRIP) + shape('M8 6H36L43 12.500L36 19H8Z', WOOD) + shape('M40 22H14L7 28.500L14 35H40Z', '#d9a066'),
         area: shape('M5 45V20Q6 4 24 4Q42 4 43 20V45Z', '#8b829b') + shape('M12 45V22Q13 11 24 11Q35 11 36 22V45Z', '#211a30') + line('M24 40V22M18 28L24 21L30 28', BRASS, 3.500),
@@ -74,7 +81,7 @@ const Icons = (() => {
         relic_double_damage_every_5: shape('M10 40H38L42 46H6Z', IRON) + dot(24, 23, 19, '#4a3c8c') + `<circle cx="24" cy="23" r="13" fill="#7b63d8" stroke="none"/>` + `<path transform="translate(24 23) scale(1.700)" d="${IconPen.symbols.bolt}" fill="#ffd65a" stroke-width="1.200"/>`,
         relic_reflect_damage: shape('M9 12L2 5L15 6ZM6 25L0 21L9 17ZM9 37L2 41L8 30ZM39 12L46 5L33 6ZM42 25L48 21L39 17ZM39 37L46 41L40 30ZM24 0L20 9H28Z', STEEL) + shape('M8 9Q24 3 40 9L37 41Q24 46 11 41Z', '#a5623a') + shape('M8 9Q24 3 40 9L39.500 15Q24 9 8.500 15ZM10.500 35Q24 40 37.500 35L37 41Q24 46 11 41Z', IRON) + shape('M24 16L29 25L24 34L19 25Z', STEEL),
         relic_fish_heal_bonus: fishShape('#6fbf73', '#3f8a56') + `<path transform="translate(25 25) scale(.8)" d="${IconPen.symbols.heart}" fill="${RED}" stroke-width="2.500"/>`,
-        relic_no_eat_delay: `<g transform="rotate(-18 24 24)">${shape('M8 3V17Q8 21 13 22V45H18V22Q23 21 23 17V3H19V15H17.500V3H13.500V15H12V3Z', STEEL)}</g><g transform="rotate(18 24 24)">${shape('M29 45V3Q39 6 38 25H34V45Z', STEEL) + shape('M29 28H34V45H29Z', GRIP)}</g>`,
+        relic_strong_brew: shape('M18 4H30V9H28V18L41 38Q43 45 35 45H13Q5 45 7 38L20 18V9H18Z', '#dcebf0') + flat('M16 27H32L39 38.500Q40 43 35 43H13Q8 43 9 38.500Z', RED) + shape('M24 24L33 33H27.500V40H20.500V33H15Z', '#ffd65a'),
         relic_shield_def: buckler('#a5623a') + dot(24, 7, 2, STEEL) + dot(24, 41, 2, STEEL) + dot(7, 24, 2, STEEL) + dot(41, 24, 2, STEEL),
         relic_matching_armor_def: `<g transform="translate(4.500 0) scale(.8)">${shape('M15 5L19.500 8Q24 12 28.500 8L33 5L44 12L41 24L36 22V38H12V22L7 24L4 12Z', '#3f86c9') + symbol('star', 24, 22, 0.900, BRASS)}</g>` + shape('M14 31H34L36 46H27L24 38L21 46H12Z', '#2f679e') + line('M14 32H34', BRASS, 3),
         relic_no_helm_speed: line('M4 20Q5 10 12 10M44 20Q43 10 36 10M20 24Q24 20 28 24', INK, 6) + line('M4 20Q5 10 12 10M44 20Q43 10 36 10M20 24Q24 20 28 24', BRASS, 2.500) + dot(12.500, 26, 9.500, BRASS) + dot(35.500, 26, 9.500, BRASS) + dot(12.500, 26, 6.500, '#a9e3f0') + dot(35.500, 26, 6.500, '#a9e3f0') + line('M9.500 26L13 22.500M32.500 26L36 22.500', '#ffffff', 2),
@@ -94,29 +101,33 @@ const Icons = (() => {
     };
 
     const talents = {
-        riposte: shape('M3 14Q14 8 25 14Q26 33 14 43Q2 33 3 14Z', '#6fb6e8') + flat('M14 13Q20 13 23 15.500Q23 31 14 40Z', '#4c8fa0') + shape('M43 3L45 12L27 33L20 27L36 6Z', STEEL) + line('M18 22L32 36', INK, 8) + line('M18 22L32 36', BRASS, 4),
-        hearty_meal: shape('M6 6Q24 0 42 6Q44 32 24 46Q4 32 6 6Z', STEEL_DARK) + shape('M29 27L36 34Q41 32 40 37Q36 41 33 37L26 30Z', BONE) + shape('M9 22Q9 10 21 9Q33 10 32 21Q30 32 19 31Q10 30 9 22Z', '#a5623a') + flat('M13 20Q14 14 20 13Q17 16 16 21Z', '#d98a55'),
-        hunters_meal: fishShape('#7cc4f2', '#4c8fa0') + line('M8 43L38 5', INK, 8) + line('M8 43L38 5', STEEL, 4) + line('M9 33L19 42', INK, 8) + line('M9 33L19 42', BRASS, 4),
         opening_strike: flat('M35 0L37 8L45 5L41 12L48 15L40 18L42 26L35 21L30 27L29 18L21 17L28 12L24 5L32 8Z', '#ffd65a') + tilt(uprightSword, 1.05),
-        find_the_gap: shape('M8 7Q24 1 40 7Q42 32 24 45Q6 32 8 7Z', IRON) + shape('M27 3L20 17L28 23L21 44L25 45Q42 32 40 7Q34 4 27 3Z', IRON_DARK) + line('M27 3L20 17L28 23L22 43', '#ffd65a', 3.5),
-        trophy_hunter: line('M13 10H5Q4 24 16 25M35 10H43Q44 24 32 25', INK, 8) + line('M13 10H5Q4 24 16 25M35 10H43Q44 24 32 25', BRASS, 3.5) + shape('M20 28H28V37H34V44H14V37H20Z', BRASS) + shape('M11 4H37Q38 31 24 32Q10 31 11 4Z', '#ffd65a') + symbol('star', 24, 16, 0.75, '#b5532c'),
-        finish_them: shape(bigHeart, '#8f2f3a') + flat('M8 10Q4 15 7 23Q9 12 17 9Q12 7 8 10Z', RED) + shape('M29 3L12 26H22L17 46L37 20H27Z', '#ffd65a'),
-        brace: shape('M7 6Q24 0 41 6Q43 32 24 46Q5 32 7 6Z', STEEL) + flat('M24 4Q33 4 39 7.500Q40 30 24 43.500Z', STEEL_DARK) + shape('M21 10H27V20H36V26H27V37H21V26H12V20H21Z', BRASS),
+        double_strike: `<g transform="translate(-5 3) scale(.9)">${tilt(uprightSword, 1)}</g><g transform="translate(9 3) scale(.9)">${tilt(uprightSword, 1)}</g>`,
+        shield_up: shape('M7 6Q24 0 41 6Q43 32 24 46Q5 32 7 6Z', STEEL) + flat('M24 4Q33 4 39 7.500Q40 30 24 43.500Z', STEEL_DARK) + shape('M21 10H27V20H36V26H27V37H21V26H12V20H21Z', BRASS),
+        thick_skin: shape('M30 12L33 4L39 12Z', '#9aa7b5') + shape('M46 10Q34 7 27 15L21 23Q15 25 11 30Q5 34 7 40Q10 45 20 43Q29 43 33 40Q38 45 46 45Z', '#9aa7b5') + flat('M44.500 32Q38 33 33 38Q38 43 44.500 43.500Z', '#748394') + shape('M8 33Q2 24 3 11Q9 20 17 25.500Z', BONE) + shape('M17 25Q15 20 17 15Q20 19 22 22Z', BONE) + dot(28, 25, 2, INK) + line('M36 16Q33 24 37 31M13 38H19', '#5f6d7d', 2.500),
+        hearty_food: `<ellipse cx="24" cy="38" rx="22" ry="7" fill="${BONE}"/>` + shape('M33 21L42 11Q40 5 45 6Q49 9 44 13L36 25Z', BONE) + shape('M5 32Q3 14 20 12Q36 11 38 25Q37 37 21 37Q8 38 5 32Z', '#a5623a') + flat('M9 26Q10 17 19 15.500Q15 20 13 27Z', '#d98a55') + line('M14 6Q11 3 14 0M23 6Q20 3 23 0', BONE, 2),
+        fast_food: `<g transform="rotate(-18 24 24)">${shape('M8 3V17Q8 21 13 22V45H18V22Q23 21 23 17V3H19V15H17.500V3H13.500V15H12V3Z', STEEL)}</g><g transform="rotate(18 24 24)">${shape('M29 45V3Q39 6 38 25H34V45Z', STEEL) + shape('M29 28H34V45H29Z', GRIP)}</g>`,
+        bounty: shape('M7 4H41V44L36 41L31 45L25 41L19 45L13 41L7 44Z', '#efdcb0') + flat('M36 5.500H39.500V41L36 39Z', '#d3b67c') + line('M14 11H33', RED, 4) + coin(23.500, 26, 9.500) + dot(24, 4, 3, RED),
+        big_spender: events.shop,
         counter: shape('M4 10Q15 5 26 10Q28 30 15 41Q2 30 4 10Z', '#6fb6e8') + flat('M15 9Q21 9 24 11.500Q25 28 15 38Z', '#4c8fa0') + line('M44 12Q28 17 29 26Q31 34 40 34', INK, 8) + line('M44 12Q28 17 29 26Q31 34 40 34', RED, 3.5) + shape('M38 27L47 34L38 42Z', RED),
-        thick_skin: shape('M38 26Q46 22 46 30Q45 36 37 35Z', '#8fae6b') + dot(42.5, 28, 0.8, INK) + shape('M8 33H16V42H8ZM28 33H36V42H28Z', '#8fae6b') + shape('M3 35Q4 10 22 10Q40 10 41 35Z', '#6f8f3a') + line('M15 35L18 22H27L30 35M18 22L12 15M27 22L32 15', '#3f5a24', 2.5),
-        last_stand: shape('M4 45Q12 34 24 34Q36 34 44 45Z', '#7a5a3a') + line('M18 40V4', INK, 7) + line('M18 40V4', WOOD, 3) + shape('M20 5Q29 1 43 7L36 14L43 22Q29 17 20 22Z', RED) + dot(18, 4, 3, BRASS),
+        tough_cookie: shape('M23 3Q29 3 33 6Q32 12 38 13Q39 18 44 19Q46 31 38 39Q30 46 19 44Q5 40 3 26Q3 7 23 3Z', '#d99a4a') + flat('M42.500 21Q44 31 37 37.500Q29 44 19 42.500Q34 38 38 19Z', '#b97a33') + dot(14, 15, 2.500, GRIP) + dot(26, 10, 2, GRIP) + dot(8.500, 27, 2, GRIP) + dot(35, 21, 2, GRIP) +
+            `<g transform="translate(12 17) scale(.58)">${shape('M2 6Q20 0 38 6Q40 32 20 45Q0 32 2 6Z', STEEL) + flat('M20 4.500Q30 4.500 36 7.500Q37 30 20 42Z', STEEL_DARK)}</g>`,
         forager: line('M9 24Q10 4 24 4Q38 4 39 24', INK, 7) + line('M9 24Q10 4 24 4Q38 4 39 24', WOOD, 3) + dot(16, 21, 7, RED) + dot(31, 21, 7, '#8fbf4f') + dot(24, 17, 7, '#ef8a3a') + shape('M4 23H44L39 44H9Z', WOOD) + line('M7 31H41M9 38H39M17 24L19 43M31 24L29 43', GRIP, 2),
-        strong_brew: shape('M18 4H30V9H28V18L41 38Q43 45 35 45H13Q5 45 7 38L20 18V9H18Z', '#dcebf0') + flat('M16 27H32L39 38.500Q40 43 35 43H13Q8 43 9 38.500Z', RED) + shape('M24 24L33 33H27.500V40H20.500V33H15Z', '#ffd65a'),
-        careful_hands: tilt(shape('M21 16H27V47H21Z', GRIP) + shape('M12 5H36V17H12Z', IRON) + flat('M13.500 13H34.500V16H13.500Z', IRON_DARK), 0.95) + `<g transform="translate(48 0) scale(-1 1)">${line('M10 38L33 15', INK, 8) + line('M10 38L33 15', BRASS, 4) + line('M15 33L20 38M21 27L25 31', BRASS, 4) + dot(35, 12, 7.5, BRASS) + dot(35, 12, 2.500, GRIP)}</g>`,
-        feast: `<ellipse cx="24" cy="38" rx="22" ry="7" fill="${BONE}"/>` + shape('M33 21L42 11Q40 5 45 6Q49 9 44 13L36 25Z', BONE) + shape('M5 32Q3 14 20 12Q36 11 38 25Q37 37 21 37Q8 38 5 32Z', '#a5623a') + flat('M9 26Q10 17 19 15.500Q15 20 13 27Z', '#d98a55') + line('M14 6Q11 3 14 0M23 6Q20 3 23 0', BONE, 2)
+        hired_blade: line('M3 13H12M1 22H9M5 31H13', BONE, 3) + `<g transform="translate(3 0) scale(.95)">${tilt(shape('M19 27L17 12L24 0L31 12L29 27Z', STEEL) + flat('M24 3L29 12.500L27.500 26H24Z', STEEL_DARK) + shape('M15 27H33V32H15Z', BRASS) + shape('M21 32H27V41H21Z', GRIP) + `<circle cx="24" cy="44" r="3.500" fill="none" stroke="${BRASS}" stroke-width="3"/>`, 1)}</g>`
     };
 
     const STATS = {
-        attack: ['sword', '#e6eef5', 45], defense: ['shield', '#6fb6e8'], speed: ['bolt', '#ffd65a'], health: ['heart', '#ee5a62'], xp: ['star', '#b48cf0']
+        speed: ['bolt', '#ffd65a'], health: ['heart', '#ee5a62'], xp: ['star', '#b48cf0']
     };
 
-    const stats = Object.fromEntries(Object.entries(STATS).map(([name, [mark, colour, turn = 0]]) => [name,
-        `<svg class="stat-glyph" viewBox="-10 -10 20 20" aria-hidden="true"><path transform="rotate(${turn}) scale(1.080)" d="${IconPen.symbols[mark]}" fill="${colour}" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round" paint-order="stroke"/></svg>`]));
+    const stats = Object.fromEntries(Object.entries(STATS).map(([name, [mark, colour]]) => [name,
+        `<svg class="stat-glyph" viewBox="-10 -10 20 20" aria-hidden="true"><path transform="scale(1.080)" d="${IconPen.symbols[mark]}" fill="${colour}" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round" paint-order="stroke"/></svg>`]));
+    // Few and bold shapes, because these are often only as tall as a line of text.
+    const emblem = (body) => `<svg class="stat-glyph" viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="${INK}" stroke-width="1.700" stroke-linejoin="round">${body}</g></svg>`;
+    stats.attack = emblem(`<g transform="rotate(45) translate(0 -.5)">${shape('M-3.200 4V-9L0-13.500L3.200-9V4Z', '#eaf1f7')}${flat('M0-12V3.500H2.400V-8.700Z', '#9db0c3')}
+        ${shape('M-1.900 6H1.900V12H-1.900Z', '#b23a4e')}${shape('M-7 3.500H7V7H-7Z', BRASS)}${dot(0, 12.800, 2.200, BRASS)}</g>`);
+    stats.defense = emblem(`${shape('M-9.500-8.500Q0-12.500 9.500-8.500Q10.300 4 0 11.200Q-10.300 4-9.500-8.500Z', '#dbe4ec')}
+        ${flat('M-6.800-6.400Q0-9.200 6.800-6.400Q7.400 2.700 0 8.200Q-7.400 2.700-6.800-6.400Z', '#56a5e0')}${flat('M0-7.900Q3.600-7.800 6.800-6.400Q7.400 2.700 0 8.200Z', '#3577ad')}${dot(0, -1, 3, BRASS)}`);
     stats.dps = `<svg class="stat-glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 12h4v6h-4zM8 7h4v11h-4zM14 2h4v16h-4z" fill="#f09a4a"/></svg>`;
     stats.gold = `<svg class="stat-glyph" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.500" fill="${BRASS}"/><circle cx="10" cy="10" r="5.500" fill="#f7d27a" stroke="#b97f22" stroke-width="1.500"/></svg>`;
     stats.special = `<svg class="stat-glyph" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1Q11 9 19 10Q11 11 10 19Q9 11 1 10Q9 9 10 1Z" fill="#ffd65a"/></svg>`;

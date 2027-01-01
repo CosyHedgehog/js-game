@@ -27,19 +27,19 @@ const BLIGHTED_SWAMP_MONSTER_DATA = {
             { itemTier: 'commonItem', chance: 0.70 },
         ]
     },
-    'globulus': {
-        name: 'Globulus',
+    'miremaw': {
+        name: 'Miremaw',
         icon: '🦠',
-        health: 12, // Low, because the coat is the real fight
+        health: 10, // Low, because the coat is the real fight
         attack: 4,
         defense: 2,
         speed: 2.2,
         goldDrop: [2, 6],
         isMiniBoss: true,
-        slimeCoat: 12, // Damage the coat soaks up before it breaks
+        slimeCoat: 10, // Damage the coat soaks up before it breaks
         coatRegrowSeconds: 12, // Counted from when it breaks, so any hero can get through in the end
-        description: "A large, quivering mass of corrosive ooze.",
-        mechanics: "A thick slime coat soaks up 12 damage, but he is weak underneath. It grows back 12 seconds after you break it.",
+        description: "The swamp itself, grown hungry. It keeps what it swallows.",
+        mechanics: "A thick slime coat soaks up 10 damage, but he is weak underneath. It grows back 12 seconds after you break it.",
         mechanicTooltips: {
             coated: "The slime coat soaks up damage. Break it to reach the weak slime inside.",
             bare: "COAT BROKEN! Hurt him before it grows back."

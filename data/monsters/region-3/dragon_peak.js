@@ -5,7 +5,7 @@ const DRAGON_PEAK_MONSTER_DATA = {
         attack: 4, 
         defense: 3, 
         speed: 1.8, 
-        goldDrop: [8, 15],
+        goldDrop: [5, 8],
         difficulty: 'easy',
         description: "A young, fiery dragonkin guarding its territory.",
         lootTable: [
@@ -19,7 +19,7 @@ const DRAGON_PEAK_MONSTER_DATA = {
         attack: 5, 
         defense: 4, 
         speed: 2.0, 
-        goldDrop: [12, 20],
+        goldDrop: [7, 12],
         difficulty: 'medium',
         description: "A drake whose scales resemble hardened rock.",
         lootTable: [
@@ -34,7 +34,7 @@ const DRAGON_PEAK_MONSTER_DATA = {
         attack: 10, 
         defense: 10, 
         speed: 4, 
-        goldDrop: [100, 200],
+        goldDrop: [80, 160],
         isBoss: true,
         hasBreathAttack: true,
         breathAttackInterval: 12,        

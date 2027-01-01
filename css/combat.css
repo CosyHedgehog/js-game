@@ -565,22 +565,6 @@
     display: none;
 }
 
-.regen-timer {
-    margin-top: 5px;
-}
-
-.regen-timer .timer-bar {
-    background: linear-gradient(to right, #66bb6a, #43a047);
-}
-
-.regen-timer .timer-text {
-    color: #a5d6a7;
-}
-
-.regen-timer.hidden {
-    display: none;
-}
-
 .enemy-side .attack-timer.enemy-timer-speed-boost {
     border: 2px solid #00e0ff;
     box-shadow: 0 0 8px rgba(0, 224, 255, 0.6);

@@ -10,7 +10,10 @@
     --moss: #566339;
     --bone: #f7efd9;
     --muted: #ebe1c6;
-    --blood: #b5532c;
+    --blood: #b5532c;      /* Health and bosses only */
+    --button: #e0b04f;     /* The main button on a screen */
+    --on-button: #2a1d0c;
+    --free: #86b944;       /* Something that costs nothing */
     --brass: #ecc26a;
     --frost: #a8dccf;
     --leaf: #b2d873;
@@ -61,7 +64,8 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 
 button.primary, .choice-start-button, #combat-start-button, #area-transition-continue-button,
 .action-button, .confirm-button, #loot-take-all-button, #play-again-button {
-    background: var(--blood);
+    background: var(--button);
+    color: var(--on-button);
 }
 button.danger { color: #ff9a9f; }
 
@@ -392,7 +396,7 @@ button.danger { color: #ff9a9f; }
 .item-sheet-blocked { color: #ffb3b6; font-weight: 800; margin-top: 6px; }
 .item-sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .item-sheet-actions button { flex: 1 1 40%; background: var(--panel); }
-.item-sheet-actions .primary { background: var(--blood); flex-basis: 100%; }
+.item-sheet-actions .primary { background: var(--button); flex-basis: 100%; }
 
 #toast {
     position: fixed;
@@ -503,7 +507,7 @@ button.danger { color: #ff9a9f; }
 .difficulty-badge.difficulty-medium { background: #a86a1c; }
 .difficulty-badge.difficulty-hard { background: #a42f3a; }
 #choices-area .choice-description { grid-column: 1 / -1; max-height: none; margin: 10px 0 0; padding: 0; overflow: visible; color: var(--bone); background: none; border: 0; font: 500 16px/1.4 var(--body); text-align: left; }
-#choices-area .choice-start-button { grid-column: 1 / -1; width: 100%; margin: 12px 0 0; min-height: 48px; font: 700 24px/1 var(--display); color: #fff; background: var(--blood); border: var(--outline); }
+#choices-area .choice-start-button { grid-column: 1 / -1; width: 100%; margin: 12px 0 0; min-height: 48px; font: 700 24px/1 var(--display); color: var(--on-button); background: var(--button); border: var(--outline); }
 /* Only the chosen card is open, so every option fits on one phone screen. */
 #choices-area .choice-card:not(.selected) .choice-description,
 #choices-area .choice-card:not(.selected) .choice-start-button { display: none; }
@@ -519,7 +523,7 @@ button.danger { color: #ff9a9f; }
 .area-words p { margin: 0; }
 .area-words .ui-description { max-width: 440px; margin-bottom: 8px; text-wrap: balance; }
 .area-entering { color: var(--muted); font: 800 16px/1 var(--body); }
-#area-transition-continue-button { min-height: 56px; padding: 0 34px; font: 700 28px/1 var(--display); color: #fff; }
+#area-transition-continue-button { min-height: 56px; padding: 0 34px; font: 700 28px/1 var(--display); }
 
 /* ---------- Combat ---------- */
 
@@ -613,7 +617,7 @@ button.danger { color: #ff9a9f; }
 .stage-pops .damage-splat.buff-speed { color: #ffe27a; }
 .stage-pops .damage-splat.coat { color: #c6f07a; font-size: 28px; }
 .stage-pops .damage-splat.talent { top: -34px; color: var(--brass); font-size: 24px; animation-duration: 1.5s; }
-.scene-actors.safe .rig-player { filter: drop-shadow(0 0 3px #ffd65a) drop-shadow(0 0 7px #ffd65a); }
+.scene-actors.tough .rig-player { filter: drop-shadow(0 0 3px #7cc4f2) drop-shadow(0 0 7px #7cc4f2); }
 .stage-pops .damage-splat.stun { color: var(--brass); font-size: 32px; }
 @keyframes pop {
     0% { opacity: 0; transform: translate(-50%, 14px) scale(.5); }
@@ -674,7 +678,7 @@ button.danger { color: #ff9a9f; }
 /* The food slides to where "Start fight" was, so a double tap there must not eat any. */
 #combat-area:has(.is-empty) #quick-bar { animation: quick-guard .6s linear; }
 @keyframes quick-guard { 0%, 99% { pointer-events: none; } }
-#combat-start-button { width: 100%; max-width: 480px; min-height: 52px; margin: 0; font: 700 28px/1 var(--display); color: #fff; }
+#combat-start-button { width: 100%; max-width: 480px; min-height: 52px; margin: 0; font: 700 28px/1 var(--display); }
 .combat-speed-controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; width: 100%; max-width: 480px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .speed-btn { min-width: 0; min-height: 48px; padding: 0; margin: 0; background: var(--raised); color: var(--bone); border: var(--outline); font-size: 16px; }
 .speed-btn.active { background: var(--brass); color: var(--ink); border-color: var(--ink); }
@@ -728,8 +732,10 @@ button.danger { color: #ff9a9f; }
 .item-row-tag { display: inline-block; padding: 0 7px 1px; background: var(--brass); color: var(--ink); border-radius: 8px; font: 800 13px/1.3 var(--body); }
 .item-row-buy { display: grid; justify-items: center; gap: 1px; }
 .item-row-buy s { color: var(--muted); font-size: 14px; line-height: 1; }
-.item-row-buy button { min-width: 84px; background: var(--blood); color: #fff; font-variant-numeric: tabular-nums lining-nums; }
-.item-row-buy button:disabled { background: var(--raised); }
+.item-row-buy button { min-width: 84px; background: var(--button); color: var(--on-button); font-variant-numeric: tabular-nums lining-nums; }
+.item-row-buy button:disabled { background: var(--raised); color: var(--bone); }
+.item-row.is-free:not(.is-done) { box-shadow: 0 0 0 2px var(--leaf); }
+.item-row.is-free button:not(:disabled) { background: var(--free); font-size: 19px; }
 .item-row.is-done > :not(.item-row-buy), .item-row.is-done s { opacity: .4; }
 
 /* Drawn icons. They are sized by the text around them unless a rule says otherwise. */
@@ -765,6 +771,40 @@ button.danger { color: #ff9a9f; }
 @keyframes fishing-prey { 0% { transform: translateX(130px); } 17%, 22% { transform: none; } 29%, 45% { transform: translate(84px, 6px); } 59% { transform: none; opacity: 1; } 67%, 100% { transform: none; opacity: 0; } }
 @keyframes fishing-drop { 0% { opacity: 1; transform: none; } 60% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1.3), 6px); } }
 @keyframes fishing-ripple { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.7); } }
+
+/* The troll's pool, where fishing starts (see events/fishing.js). */
+.pool-wave { animation: pool-wave 3.2s ease-in-out infinite alternate; }
+.pool-wave.is-slow { animation-duration: 4.6s; animation-direction: alternate-reverse; }
+.pool-fall path { stroke-dasharray: 10 13; animation: pool-fall .8s linear infinite; }
+.pool-foam { animation: pool-foam 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.pool-troll { animation: pool-bob 1.9s ease-in-out infinite alternate; }
+.pool-troll .strike { transform-origin: 32px -88px; animation: pool-wield 1.9s ease-in-out infinite alternate; }
+.pool-jump { animation: pool-jump 4.5s linear infinite; }
+.pool-jump.is-late { animation-delay: -2.4s; }
+.pool-ring { transform-box: fill-box; transform-origin: center; animation: pool-ring 2.6s ease-out infinite; }
+.pool-hero { animation: pool-bob 1.6s ease-in-out infinite alternate; }
+.pool-bubble { opacity: 0; transform-origin: 252px 62px; }
+.is-raid .pool-bubble { opacity: 1; animation: pool-pop .35s ease-out; }
+.is-raid .pool-troll { animation: pool-shake .09s linear infinite alternate; }
+.is-raid .pool-troll .strike { animation: pool-slam .32s ease-in infinite alternate; }
+.is-raid .pool-hero { animation: pool-ready .5s ease-out both; }
+@keyframes pool-wave { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes pool-fall { to { stroke-dashoffset: -23; } }
+@keyframes pool-foam { to { transform: scale(1.18, .8); } }
+@keyframes pool-bob { from { transform: none; } to { transform: translateY(2px); } }
+@keyframes pool-wield { from { transform: rotate(-3deg); } to { transform: rotate(7deg); } }
+@keyframes pool-slam { from { transform: rotate(12deg); } to { transform: rotate(-38deg); } }
+@keyframes pool-shake { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+@keyframes pool-pop { 0% { transform: scale(.3); } 65% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes pool-ready { 40% { transform: translate(-7px, -5px); } 100% { transform: translateX(-4px); } }
+@keyframes pool-ring { 0% { transform: scale(.3); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes pool-jump {
+    0%, 60% { transform: translate(-24px, 24px) rotate(50deg); opacity: 0; }
+    63% { opacity: 1; }
+    74% { transform: translate(0, -22px) rotate(0deg); }
+    85% { opacity: 1; }
+    88%, 100% { transform: translate(-46px, 24px) rotate(-55deg); opacity: 0; }
+}
 
 /* Rows of buttons that finish a screen */
 /* The loot screen: the monster goes up in a puff, its things drop to the ground, and whatever is taken flies to the hero */
@@ -806,7 +846,7 @@ button.danger { color: #ff9a9f; }
 @keyframes loot-fly { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(calc(var(--hero) * .45), -62px) scale(.9); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--hero), -44px) scale(.25); } }
 
 .loot-buttons, .treasure-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin: 12px 0 0; padding: 0; }
-.loot-buttons button, .treasure-buttons button, .action-button { flex: 1 1 140px; min-height: 48px; margin: 0; color: #fff; }
+.loot-buttons button, .treasure-buttons button, .action-button { flex: 1 1 140px; min-height: 48px; margin: 0; }
 .leave-button, #loot-continue-button { background: var(--raised); color: var(--bone); min-height: 48px; margin: 12px auto 0; border: var(--outline); }
 #loot-continue-button { margin: 0; }
 .loot-buttons button:disabled { background: var(--raised) !important; color: var(--bone) !important; border-color: var(--ink) !important; }
@@ -815,7 +855,7 @@ button.danger { color: #ff9a9f; }
 .fishing-choices, .treasure-choices, .trap-areas-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; width: 100%; margin: 0; padding: 0; }
 .fishing-choice-card, .treasure-choice-card { display: flex; flex-direction: column; gap: 8px; align-items: stretch; text-align: center; color: var(--bone); }
 .fishing-choice-card h4, .treasure-choice-card h4 { color: var(--bone); }
-:is(.fishing-choice-card, .treasure-choice-card, .trap-areas-container .choice-card) button { width: 100%; min-height: 48px; margin: 4px 0 0; background: var(--blood); color: #fff; border: var(--outline); font: 800 17px var(--body); }
+:is(.fishing-choice-card, .treasure-choice-card, .trap-areas-container .choice-card) button { width: 100%; min-height: 48px; margin: 4px 0 0; background: var(--button); color: var(--on-button); border: var(--outline); font: 800 17px var(--body); }
 .fishing-card-desc, .treasure-card-desc { color: var(--muted); font: 500 16px/1.35 var(--body); min-height: 0; height: auto; margin: 0; }
 .fishing-main-container, .treasure-main-container { width: 100%; max-width: none; padding: 0; background: none; border: 0; }
 
@@ -905,7 +945,7 @@ button.danger { color: #ff9a9f; }
 .talent-points b { color: var(--brass); }
 .talent-wheel { position: relative; flex: 1; min-height: 300px; background: radial-gradient(circle at 50% 56%, #5d482f, var(--panel) 62%); border: var(--outline); border-radius: 16px; overflow: hidden; }
 .talent-wheel > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.talent-petal { fill: var(--shade); stroke: var(--shade); stroke-linejoin: round; opacity: .3; }
+.talent-petal { fill: var(--shade); stroke: var(--shade); stroke-linejoin: round; stroke-linecap: round; opacity: .3; }
 .talent-path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
 .talent-path.is-link { stroke-dasharray: 1 11; }
 .talent-light { fill: none; stroke: var(--brass); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
@@ -918,7 +958,7 @@ button.danger { color: #ff9a9f; }
 .talent:active { box-shadow: none; }
 .talent-disc { position: relative; display: grid; place-items: center; width: var(--disc); height: var(--disc); background: var(--night); border: 3px solid var(--ink); border-radius: 50%; }
 .talent-disc svg { width: 64%; height: 64%; }
-.talent.place-3 .talent-disc { border-radius: 16px; }
+.talent.is-end .talent-disc { border-radius: 16px; }
 .talent-name { padding: 0 5px; background: #33291dd9; border-radius: 6px; color: var(--bone); font: 700 14px/1.1 var(--body); white-space: nowrap; }
 .talent.locked .talent-disc svg { opacity: .4; }
 .talent.locked .talent-name { color: #c9b899; }
@@ -941,7 +981,7 @@ button.danger { color: #ff9a9f; }
 .talent-card h4 { font-size: 24px; }
 .talent-card p { grid-column: 1; margin: 0; }
 .talent-card .talent-state { color: var(--muted); font-size: 15px; }
-.talent-card button { grid-column: 2; grid-row: 1 / 4; min-width: 120px; min-height: 52px; background: var(--blood); color: #fff; }
+.talent-card button { grid-column: 2; grid-row: 1 / 4; min-width: 120px; min-height: 52px; background: var(--button); color: var(--on-button); }
 .talent-card button:disabled { background: var(--night); color: var(--muted); opacity: 1; }
 @media (max-width: 999px) {
     #main-content > #talent-area { padding: 10px 8px; }
@@ -1025,20 +1065,24 @@ button.danger { color: #ff9a9f; }
 .camp-blaze { transition: transform .8s; }
 .camp-light { animation: camp-glow 1.1s ease-in-out infinite alternate; transition: opacity .8s; }
 .camp-breathe { animation: camp-breathe 1.7s ease-in-out infinite alternate; }
-:is(.camp-walker, .camp-dawn, .camp-heart, .camp-ring, .camp-snore, .camp-orbit) { opacity: 0; }
-.camp-legs.is-crossed { display: none; }
+:is(.camp-walker, .camp-dawn, .camp-heart, .camp-snore, .camp-reach, .camp-warmth, .camp-hold, .camp-steam, .camp-cooked) { opacity: 0; }
 .pick-result { display: grid; justify-items: center; gap: 6px; }
 .is-settled :is(.pick-options, .leave-button) { visibility: hidden; }
+.is-settled :is(.pick-option, .leave-button) { transition: none; }
 .is-settled h3 { animation: result-hit .5s ease-out; }
 /* Rest: the fire flares and warms the hero */
 .is-rest .camp-blaze { transform: scale(1.3); }
+:is(.is-rest, .is-cook) :is(.sword-arm, .idle-arm) { opacity: 0; }
+.is-rest .camp-reach { transform-origin: 0 -88px; animation: camp-reach .45s ease-out both, camp-warm .5s .5s ease-in-out infinite alternate; }
+.is-rest .camp-reach.is-far { animation-delay: .1s, 1s; }
+.is-rest .camp-warmth { animation: camp-warmth 1.3s ease-out both; }
 .is-rest .camp-heart { animation: camp-heart 1.3s ease-out both; }
-/* Meditate: the hero floats, legs crossed */
-.is-meditate .camp-legs { display: none; }
-.is-meditate .camp-legs.is-crossed { display: inline; }
-.is-meditate .camp-sitter { animation: camp-float 2.6s ease-in-out both; }
-.is-meditate .camp-ring { animation: camp-ring 2.1s ease-out infinite; }
-.is-meditate .camp-orbit { animation: camp-orbit 2.6s linear both; }
+/* Cook: the fish turn over the fire until they are brown */
+.is-cook .camp-blaze { transform: scale(.85); }
+.is-cook .camp-hold { transform-origin: 0 -88px; animation: camp-reach .45s ease-out both; }
+.is-cook .camp-turn { animation: camp-turn 1.5s .5s ease-in-out both; }
+.is-cook .camp-cooked { animation: camp-brown .9s .9s ease-in-out both; }
+.is-cook .camp-steam { animation: camp-steam 1.4s ease-out both; }
 /* Sleep: into the tent, and the night goes by */
 .is-sleep .camp-sitter { opacity: 0; }
 .is-sleep .camp-walker { animation: camp-walk 1.1s linear both; }
@@ -1052,11 +1096,13 @@ button.danger { color: #ff9a9f; }
 @keyframes camp-spark { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 60% { transform: translate(8px, -50px); } 100% { opacity: 0; transform: translate(-2px, -88px); } }
 @keyframes camp-glow { from { opacity: .75; } to { opacity: 1; } }
 @keyframes camp-breathe { from { transform: none; } to { transform: scaleY(1.025); } }
+@keyframes camp-reach { from { opacity: 1; transform: rotate(38deg) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes camp-warm { to { transform: translate(6px, -3px); } }
+@keyframes camp-turn { 0%, 10% { transform: none; } 45%, 55% { transform: scaleY(-1); } 90%, 100% { transform: none; } }
+@keyframes camp-brown { from { opacity: 0; } to { opacity: 1; } }
+@keyframes camp-steam { 0% { opacity: 0; transform: translateY(12px); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateY(-26px); } }
+@keyframes camp-warmth { 0% { opacity: 0; transform: translateX(10px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateX(-22px); } }
 @keyframes camp-heart { 0% { opacity: 0; transform: translateY(14px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-44px); } }
-@keyframes camp-float { 0% { transform: none; } 40%, 100% { transform: translateY(-20px); } 70% { transform: translateY(-26px); } }
-@keyframes camp-ring { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: .9; } 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes camp-orbit { 0% { opacity: 0; transform: rotate(0) scale(.5); } 30%, 80% { opacity: 1; } 100% { opacity: 1; transform: rotate(150deg); } }
-.camp-ring { transform-origin: 0 112px; }
 @keyframes camp-walk { 0% { opacity: 1; transform: translateX(172px); } 20% { transform: translate(152px, -3px); } 40% { transform: translateX(132px); } 60% { transform: translate(112px, -3px); } 80% { opacity: 1; transform: translateX(92px); } 100% { opacity: 0; transform: translateX(76px); } }
 @keyframes camp-snore { 0% { opacity: 0; transform: translateY(10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(16px, -40px); } }
 @keyframes camp-moonset { to { transform: translate(40px, 130px); } }
@@ -1066,7 +1112,7 @@ button.danger { color: #ff9a9f; }
 .shrine-scene { --power: #7fe0d0; }
 .gives-attack { --gift: #ff6b5e; }
 .gives-defense { --gift: #6fb6ff; }
-.gives-speed { --gift: #ffd65a; }
+.gives-relic { --gift: #c79bff; }
 .shrine-power { fill: var(--power); }
 .shrine-rune { stroke: var(--power); }
 .shrine-beam-top { stop-color: var(--gift, transparent); stop-opacity: .85; }
@@ -1077,7 +1123,7 @@ button.danger { color: #ff9a9f; }
 .shrine-firefly { animation: shrine-firefly 4s ease-in-out infinite alternate; }
 :is(.shrine-beam, .shrine-gift, .shrine-reward) { opacity: 0; }
 .shrine-scene [class*="for-"] { display: none; }
-.gives-attack .for-attack, .gives-defense .for-defense, .gives-speed .for-speed { display: inline !important; }
+.gives-attack .for-attack, .gives-defense .for-defense, .gives-relic .for-relic { display: inline !important; }
 .is-given .shrine-gift { animation: shrine-give .75s ease-in both; }
 .is-given .shrine-power { animation: shrine-take-colour .3s .95s both; }
 .is-given .shrine-rune { animation: shrine-take-line .3s .95s both; }
@@ -1098,6 +1144,15 @@ button.danger { color: #ff9a9f; }
 @keyframes shrine-burst { 0% { opacity: .2; transform: scale(.9); } 30% { opacity: .6; transform: scale(1.15); } 100% { opacity: .32; transform: scale(1.25); } }
 @keyframes shrine-shine { 0% { opacity: 0; } 25%, 80% { opacity: 1; } 100% { opacity: .5; } }
 @keyframes shrine-reward { 0% { opacity: 0; transform: translateY(46px) scale(.4); } 35% { opacity: 1; transform: translateY(-4px) scale(1.15); } 50%, 100% { opacity: 1; transform: none; } }
+.shrine-list { text-align: left; }
+.is-settled .shrine-list { display: none; }
+/* The relic offering: the beam waits for the new relic */
+.gives-relic .shrine-beam { animation-delay: 2.9s; }
+.shrine-new { opacity: 0; animation: shrine-rise .9s 1.3s ease-out both, shrine-to-hero .8s 2.7s ease-in-out forwards; }
+.shrine-reveal { animation: shrine-reveal .4s 1.9s both; }
+@keyframes shrine-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes shrine-rise { 0% { opacity: 0; transform: translateY(78px) scale(.3); } 30% { opacity: 1; } 75% { opacity: 1; transform: translateY(-6px) scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes shrine-to-hero { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: translateY(-10px) scale(1.15); } 100% { opacity: 0; transform: translate(-106px, 62px) scale(.45); } }
 
 /* The treasure room: the hero walks up to a chest and opens it. --open is when the lid goes up. */
 .chest-glint { animation: chest-glint 2.4s ease-in-out infinite; }
@@ -1234,8 +1289,9 @@ button.danger { color: #ff9a9f; }
 .pick-option:disabled { opacity: 1; }
 .pick-option.is-blocked { background: none; }
 .pick-option.is-blocked > :not(.pick-description) { opacity: .4; }
-.pick-blocked { display: block; color: #ff9a9f; font-weight: 800; }
-.pick-description .cost { color: #ff9a9f; font-weight: 800; }
+.pick-option.is-blocked .pick-description, .pick-option.is-blocked .pick-description b { color: rgb(247 239 217 / .45); }
+.pick-option.is-blocked .pick-blocked { display: block; color: rgb(247 239 217 / .8); }
+.pick-price { display: block; color: rgb(247 239 217 / .72); }
 .pick-description b { color: var(--leaf); font-weight: 800; }
 .pick-picture { grid-row: 1 / 3; }
 .pick-picture svg { display: block; width: 60px; height: 60px; margin: 0 auto; }
@@ -1244,10 +1300,139 @@ button.danger { color: #ff9a9f; }
 .pick-option .rarity-tag { grid-area: 1 / 3; padding: 1px 9px 2px; border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); font: 800 14px/1.2 var(--body); text-transform: capitalize; }
 .pick-option .rarity-epic { color: #fff; }
 
-/* End of the run */
-.game-over-container { width: min(420px, calc(100vw - 32px)); min-width: 0; padding: 28px 22px; background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; color: var(--bone); }
-.game-over-container h2 { font-size: 44px; color: var(--brass) !important; }
-.game-over-container p { color: var(--bone); font-size: 17px; }
+/* End of the run: a scene that plays out once, then keeps gently moving */
+.game-over-container { width: min(600px, calc(100vw - 24px)); min-width: 0; max-height: calc(100dvh - 20px); overflow-y: auto; padding: 14px; background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; color: var(--bone); animation: relic-dawn .4s ease-out both; }
+.game-over-container .event-scene { width: min(100%, 52dvh * 450 / 230); height: auto; margin: 0 auto 10px; }
+.game-over-container h2 { margin: 0 0 6px; font-size: 54px; line-height: 1.1; color: var(--brass); }
+.is-defeat h2 { color: #ff8a7a; animation: area-words .8s 1s ease-out both; }
+.game-over-container p { margin: 4px 0; color: var(--bone); font-size: 17px; }
+.end-words :is(p, button) { animation: area-words .5s 1.4s ease-out both; }
+.game-over-container button { margin: 12px 0 6px; padding: 12px 34px; font-size: 20px; }
+.end-dust { opacity: 0; animation: end-dust .8s var(--thud) ease-out both; }
+/* Defeat: the hero falls, the grave rises, their weapon lands beside it and their soul leaves */
+.is-defeat { --thud: 1.75s; }
+.end-fall { animation: end-fall .8s .5s ease-in both, end-gone .45s 1.45s ease-in forwards; }
+.end-fall .sword-arm { animation: end-limp .8s .5s ease-in both; }
+.end-grave { animation: end-grave .6s 1.7s cubic-bezier(.2, .8, .3, 1.15) both; }
+.end-mound { animation: relic-dawn .4s 1.6s both; }
+.end-blade { animation: end-blade .35s 2.3s ease-in both; }
+.end-soul { animation: end-soul 1.8s 2.5s ease-out both; }
+.end-float { animation: end-float 2.2s ease-in-out infinite alternate; }
+.end-moonlight { animation: camp-glow 2.4s ease-in-out infinite alternate; }
+.end-wisp { opacity: 0; animation: end-wisp 3.2s calc(2.5s + var(--late)) ease-out infinite both; }
+.end-raven { animation: end-raven 1.2s 2.7s ease-out both; }
+.end-raven-wing { transform-origin: -4px -15px; animation: end-flap .15s 2.7s ease-in-out 8 alternate both; }
+.end-flower { animation: end-sprout .7s 4.1s cubic-bezier(.3, 1.5, .5, 1) both; }
+.end-fog { animation: end-fog 9s ease-in-out infinite alternate; }
+/* Victory: the dying dragon's eye closes, the hero finds its hoard and reaches for the crown, the eye opens, and it all cuts to black */
+.game-over-container.is-victory { display: grid; grid-template-columns: 100%; place-items: center; overflow: hidden; inset: 0; width: auto; max-height: none; padding: 0; transform: none; background: #000; border: 0; border-radius: 0; }
+.is-victory > * { grid-area: 1 / 1; }
+.game-over-container.is-victory .event-scene { width: min(100vw, 100dvh * 450 / 230); margin: 0; background: none; border: 0; border-radius: 0; animation: relic-dawn 1.1s .2s ease-out both, end-gone .01s var(--cut) forwards; }
+/* Upright phones: larger, with the empty sides cut off */
+@media (orientation: portrait) and (max-width: 600px) { .game-over-container.is-victory .event-scene { width: 124vw; max-width: none; } }
+.end-camera { transform-origin: 262px 158px; animation: end-zoom 2.6s 3.4s ease-in-out both; }
+.end-shake { animation: end-shake .09s 5.7s linear 5 alternate; }
+.end-gloom { opacity: .22; animation: end-reveal 1.9s 2.2s ease-in-out both; }
+.end-treasure { animation: relic-dawn 1.5s 2.8s ease-out both; }
+.end-glint { opacity: 0; animation: end-glint 1.9s calc(3s + var(--late)) ease-in-out infinite both; }
+.end-smoke { opacity: 0; animation: end-smoke 3.3s var(--late) ease-out infinite both; }
+.end-ember { animation: end-ember 4s var(--late) linear infinite; }
+.end-eye { animation: end-close 1s 1s ease-in both, end-open .09s 5.65s ease-out forwards; }
+.end-glare { animation: end-glare .12s 5.65s ease-out both; }
+.end-walk { animation: end-walk 2.5s 1.5s ease-out both; }
+.end-step { animation: end-step .25s 1.5s ease-in-out 8 alternate; }
+.end-lantern { animation: end-swing .5s ease-in-out infinite alternate; }
+.end-walk .sword-arm { animation: end-reach 1.2s 4.3s ease-in-out both; }
+.game-over-container .end-skip { place-self: end center; margin: 0 0 calc(14px + env(safe-area-inset-bottom)); font-size: 15px; animation: end-hint 1.5s 1s ease-out both, end-gone .01s var(--cut) forwards; }
+.is-victory .end-words { padding: 0 20px; animation: end-show .01s var(--cut) both; }
+.is-victory .end-words > :is(h2, p, button) { animation: area-words .8s calc(var(--cut) + .7s) ease-out both; }
+.is-victory .end-words > p { animation-delay: calc(var(--cut) + 1.3s); }
+.is-victory .end-words > p + p { animation-delay: calc(var(--cut) + 2.3s); }
+.is-victory .end-words > button { animation-delay: calc(var(--cut) + 1.3s); }
+/* The curse: the fight grows to fill the screen, the dragon falls to ash, its soul takes the hero and their shadow grows wings */
+.game-over-container.is-curse { background: none; animation: end-dim 1.1s .1s ease-in-out both; }
+.end-stage { position: absolute; overflow: hidden; animation: end-expand 1.3s .1s cubic-bezier(.5, 0, .2, 1) both, end-gone .01s var(--cut) forwards; }
+.end-stage > :is(.end-backdrop, .end-vignette) { position: absolute; inset: 0; }
+.end-stage .scene-actors { overflow: visible; }
+.game-over-container .end-banner { position: absolute; inset: 12px 12px auto; margin: 0; text-align: center; font: 700 30px/1 var(--display); text-shadow: 0 3px 0 var(--ink), 0 0 12px var(--ink); animation: end-gone .5s .5s both; }
+.end-vignette { background: linear-gradient(90deg, #000, transparent 12%, transparent 88%, #000), linear-gradient(#000, transparent 14%, transparent 90%, #000); animation: relic-dawn 1.3s .1s ease-in both; }
+.end-backdrop { transform-origin: 50% 100%; animation: end-darken 2s 3.6s ease-in-out both, end-drift 2.2s 4.9s ease-in-out both; }
+.end-pan { animation: end-pan 2.2s 4.9s ease-in-out both; }
+.end-slump { transform-origin: 0 0; animation: end-slump 1.3s .2s ease-in-out both, end-ashen 1s 1s ease-in forwards; }
+.end-piece { animation: end-piece 1s var(--late) ease-in both; }
+/* Hides the cuts between the pieces until they come apart */
+.end-whole { animation: end-gone .05s 2s both; }
+.end-dragon-shade { animation: end-gone 1s 2.6s both; }
+.end-flake { opacity: 0; animation: end-flake 1.7s var(--late) ease-out both; }
+.end-ashfall { opacity: 0; animation: end-ashfall 5s var(--late) linear infinite both; }
+.end-spirit { animation: end-spirit 2.4s calc(2.7s + var(--late)) ease-in-out both; }
+.end-hover { animation: end-float 1s ease-in-out infinite alternate; }
+.end-strike { opacity: 0; transform-origin: 82px 150px; animation: end-strike .6s 5.05s ease-out both; }
+.end-host { animation: end-host 1.5s 5.05s ease-in-out both; }
+.end-host .sword-arm { animation: end-lower .7s 3s ease-in-out both; }
+.end-red-eye { opacity: 0; animation: end-eye-lit .35s 6.5s ease-out both; }
+.end-aura { opacity: 0; transform-origin: 82px 110px; animation: end-aura 1.6s 5.3s ease-out both; }
+.end-shadow { transform-origin: 0 0; animation: end-shadow 1.1s 5.7s ease-out both; }
+.end-wing { transform-origin: 8px -76px; animation: end-wing 1s 6.7s cubic-bezier(.3, 1.3, .5, 1) both; }
+.end-horns { transform-origin: 2px -148px; animation: end-sprout .6s 6.5s ease-out both; }
+.end-tail { transform-origin: -12px -12px; animation: end-sprout .8s 6.8s ease-out both; }
+.end-shadow-eyes { opacity: 0; animation: relic-dawn .15s 7.7s forwards; }
+.is-curse .end-watcher { width: 150px; }
+/* Something is still there in the dark */
+.end-watcher { display: block; width: 132px; margin: 0 auto 14px; filter: drop-shadow(0 0 16px #ff5a1f); animation: end-blink 5s var(--cut) infinite both; }
+@keyframes end-dust { 0% { opacity: 0; transform: none; } 15% { opacity: .85; } 100% { opacity: 0; transform: translate(var(--drift), -16px) scale(1.7); } }
+@keyframes end-fall { 0% { transform: none; } 25% { transform: rotate(6deg); } 80% { transform: rotate(-88deg); } 90% { transform: rotate(-81deg); } 100% { transform: rotate(-87deg); } }
+@keyframes end-gone { to { opacity: 0; } }
+@keyframes end-lift { from { opacity: 1; } to { opacity: 0; } }
+@keyframes end-limp { to { transform: rotate(28deg); } }
+@keyframes end-grave { from { transform: translateY(96px); } to { transform: none; } }
+@keyframes end-blade { 0% { opacity: 0; transform: translateY(-120px); } 20% { opacity: 1; } 80% { opacity: 1; transform: translateY(5px); } 100% { opacity: 1; transform: none; } }
+@keyframes end-soul { 0% { opacity: 0; transform: translateY(64px) scale(.7); } 40% { opacity: .9; } 100% { opacity: .9; transform: none; } }
+@keyframes end-float { from { transform: translateY(4px) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes end-wisp { 0% { opacity: 0; transform: none; } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(8px, -130px); } }
+@keyframes end-raven { 0% { transform: translate(130px, -70px); } 70% { transform: translate(12px, -14px); } 100% { transform: none; } }
+@keyframes end-flap { to { transform: rotate(-70deg); } }
+@keyframes end-sprout { from { transform: scale(0); } to { transform: none; } }
+@keyframes end-fog { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+@keyframes end-dim { from { background-color: transparent; } to { background-color: #000; } }
+@keyframes end-expand { from { top: var(--from-top); left: var(--from-left); width: var(--from-width); height: var(--from-height); } to { top: var(--to-top); left: var(--to-left); width: var(--to-width); height: var(--to-height); } }
+@keyframes end-darken { to { filter: brightness(.72); } }
+@keyframes end-drift { to { transform: translateX(3%) scale(1.08); } }
+@keyframes end-pan { to { transform: translate(111px, 41px) scale(.84); } }
+@keyframes end-slump { 0% { transform: none; } 35% { transform: rotate(-4deg); } 100% { transform: translateY(6px) scale(1.04, .92); } }
+@keyframes end-ashen { to { filter: grayscale(.9) brightness(.5); } }
+@keyframes end-piece { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--drift), -38px) rotate(var(--turn)) scale(.3); } }
+@keyframes end-flake { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), var(--lift)); } }
+@keyframes end-ashfall { 0% { opacity: 0; } 10%, 85% { opacity: .7; } 100% { opacity: 0; transform: translate(-46px, 250px); } }
+@keyframes end-spirit { 0% { opacity: 0; transform: translate(256px, 176px) scale(.2); } 30% { opacity: 1; transform: translate(244px, 92px); } 48% { transform: translate(252px, 84px) scale(1.12); } 66% { transform: translate(268px, 78px) scale(1.2); } 97% { opacity: 1; transform: translate(84px, 146px) scale(.8); } 100% { opacity: 0; transform: translate(82px, 150px) scale(.3); } }
+@keyframes end-strike { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: .9; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes end-host { 0% { transform: none; } 12% { transform: translateX(-10px) rotate(-9deg); } 30% { transform: translate(-4px, -20px) rotate(-12deg); } 36% { transform: translate(-7px, -22px) rotate(-10deg); } 42% { transform: translate(-3px, -21px) rotate(-13deg); } 48% { transform: translate(-7px, -23px) rotate(-10deg); } 54% { transform: translate(-3px, -22px) rotate(-12deg); } 62% { transform: translate(-5px, -22px) rotate(-10deg); } 80% { transform: scale(1.05, .9) rotate(5deg); } 100% { transform: none; } }
+@keyframes end-lower { to { transform: rotate(26deg); } }
+@keyframes end-eye-lit { 0% { opacity: 0; } 30% { opacity: 1; } 55% { opacity: .2; } 100% { opacity: 1; } }
+@keyframes end-aura { from { opacity: 0; transform: scale(.3); } to { opacity: .55; transform: none; } }
+@keyframes end-shadow { from { opacity: 0; transform: scale(.72); } to { opacity: .94; transform: none; } }
+@keyframes end-wing { from { transform: scale(0, .3) rotate(40deg); } to { transform: none; } }
+@keyframes end-zoom { from { transform: none; } to { transform: scale(1.42); } }
+@keyframes end-shake { from { transform: translate(-3px, 1px); } to { transform: translate(3px, -1px); } }
+@keyframes end-reveal { from { opacity: .68; } }
+@keyframes end-glint { 0%, 40%, 100% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; transform: rotate(45deg); } }
+@keyframes end-smoke { 0% { opacity: 0; transform: none; } 20% { opacity: .3; } 100% { opacity: 0; transform: translate(-8px, -54px); } }
+@keyframes end-ember { 0% { opacity: 0; transform: none; } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(12px, -60px); } }
+@keyframes end-close { 0% { opacity: .8; transform: scaleY(.5); } 40% { transform: scaleY(.28); } 60% { transform: scaleY(.4); } 99% { opacity: .5; transform: scaleY(.04); } 100% { opacity: 0; transform: scaleY(0); } }
+@keyframes end-open { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+@keyframes end-glare { from { opacity: 0; } to { opacity: 1; } }
+@keyframes end-walk { from { transform: translateX(-210px); } to { transform: none; } }
+@keyframes end-step { from { transform: none; } to { transform: translateY(-3px) rotate(1deg); } }
+@keyframes end-swing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes end-reach { from { transform: rotate(8deg); } to { transform: rotate(-43deg); } }
+@keyframes end-hint { from { opacity: 0; } to { opacity: .55; } }
+@keyframes end-show { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes end-blink { 0%, 62%, 70%, 100% { transform: none; } 66% { transform: scaleY(.04); } }
+@media (max-width: 999px) and (orientation: landscape) and (max-height: 500px) {
+    .game-over-container.is-defeat { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 14px; width: min(800px, calc(100vw - 24px)); }
+    .game-over-container.is-defeat .event-scene { width: 100%; margin: 0; }
+    .game-over-container h2 { font-size: 40px; }
+}
 
 /* ---------- Debug menu ---------- */
 
@@ -1279,8 +1464,10 @@ button.danger { color: #ff9a9f; }
 .debug-options label { font-weight: 800; }
 .debug-options select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 10px; font: 500 16px var(--body); color: var(--bone); background: var(--ink); border: 2px solid var(--raised); border-radius: 10px; }
 .debug-options .debug-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 500; }
-.debug-options input { width: 22px; height: 22px; margin: 0; accent-color: var(--blood); }
+.debug-options input { width: 22px; height: 22px; margin: 0; accent-color: var(--button); }
 #debug-menu h3 { margin: 20px 0 8px; }
+#debug-menu h3 small { margin-left: 6px; color: var(--muted); font: 500 15px var(--body); }
+.debug-tile.is-boss { border-color: var(--blood); }
 .debug-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .debug-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px 4px; font-size: 15px; background: var(--panel); }
 .debug-picture { display: grid; place-items: center; width: 100%; height: 64px; font-size: 38px; }
@@ -1306,11 +1493,12 @@ button.danger { color: #ff9a9f; }
 .debug-kit-items:not(:empty) { padding: 8px 6px 4px 0; }
 .debug-kit-items button { position: relative; flex: none; width: 44px; height: 44px; padding: 4px; background: var(--panel); }
 .debug-kit-items .icon { width: 100%; height: 100%; }
-.debug-tile { position: relative; }
+.debug-tile, .debug-relic { position: relative; }
 .debug-count { position: absolute; top: -5px; right: -5px; min-width: 22px; padding: 3px 5px; border-radius: 11px; background: var(--brass); color: var(--ink); font: 800 14px/16px var(--body); }
 .debug-relics { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .debug-relic { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; padding: 8px 12px; text-align: left; font-weight: 500; background: var(--panel); }
 .debug-relic b { display: block; color: var(--brass); }
+.debug-relic small { display: block; color: var(--muted); font-size: 14px; }
 .debug-relic .debug-picture, .debug-relic .debug-picture svg { height: 44px; }
 .debug-relic[aria-pressed="true"] { background: var(--raised); box-shadow: 0 0 0 2px var(--brass); }
 
@@ -1352,6 +1540,7 @@ button.danger { color: #ff9a9f; }
     .upgrade-picture svg { width: 30px; height: 30px; }
     .result-art { width: 100px; height: 100px; }
     .pick-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pick-options:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; }
     .pick-option { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; text-align: center; gap: 4px; padding: 8px; }
     .pick-picture svg { width: 44px; height: 44px; }
     .pick-picture, .pick-description, .pick-option .rarity-tag { grid-area: auto; }
@@ -1411,6 +1600,7 @@ button.danger { color: #ff9a9f; }
     #main-content > :not(#map-area) { padding: 24px; }
     .item-rows { grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
     .pick-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pick-options:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; }
     .pick-option { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; text-align: center; gap: 10px; padding: 22px 14px; }
     .pick-picture svg { width: 72px; height: 72px; }
     .pick-picture, .pick-description, .pick-option .rarity-tag { grid-area: auto; }
@@ -1449,4 +1639,5 @@ button.danger { color: #ff9a9f; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
     .stage-pops .damage-splat { animation: none; transform: translate(-50%, 0); }
+    .pool-jump { opacity: 0; }
 }

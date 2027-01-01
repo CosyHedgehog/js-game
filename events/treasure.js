@@ -32,7 +32,7 @@ class Treasure {
             `;
         } else {
             buttonsHTML = `
-                <p>You need Thief's Tools to attempt opening this.</p>
+                <p>You need Lockpicks to attempt opening this.</p>
                 <button id="treasure-leave-button">Leave Chest</button>
             `;
         }

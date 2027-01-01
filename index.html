@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;800&family=Grenze+Gotisch:wght@700&display=swap">
     <!-- After changing any file, raise every ?v= number below. Browsers then fetch new copies instead of mixing old and new. -->
-    <link rel="stylesheet" href="css/legacy.css?v=101">
-    <link rel="stylesheet" href="css/theme.css?v=101">
+    <link rel="stylesheet" href="css/legacy.css?v=174">
+    <link rel="stylesheet" href="css/theme.css?v=174">
   </head>
   <body>
     <div id="game-container">
@@ -108,10 +108,6 @@
                       <div class="timer-bar enemy-breath-timer"></div>
                       <div class="timer-text">Breath <span id="combat-enemy-breath-timer"></span>s</div>
                     </div>
-                    <div class="attack-timer regen-timer hidden">
-                      <div class="timer-bar enemy-regen-timer"></div>
-                      <div class="timer-text">Regenerate <span id="combat-enemy-regen-timer"></span>s</div>
-                    </div>
                     <div class="attack-timer form-switch-timer hidden">
                       <div class="timer-bar enemy-form-switch-timer"></div>
                       <div class="timer-text">Form change <span id="combat-enemy-form-switch-timer"></span>s</div>
@@ -173,95 +169,96 @@
       </div>
     </div>
 
-    <script src="data/relics.js?v=101"></script>
+    <script src="data/relics.js?v=174"></script>
     <!-- Items -->
-    <script src="data/items/weapons.js?v=101"></script>
-    <script src="data/items/armor.js?v=101"></script>
-    <script src="data/items/food.js?v=101"></script>
-    <script src="data/items/potions.js?v=101"></script>
-    <script src="data/items/tools.js?v=101"></script>
-    <script src="data/items/rings.js?v=101"></script>
-    <script src="data/items/items.js?v=101"></script>
+    <script src="data/items/weapons.js?v=174"></script>
+    <script src="data/items/armor.js?v=174"></script>
+    <script src="data/items/food.js?v=174"></script>
+    <script src="data/items/potions.js?v=174"></script>
+    <script src="data/items/tools.js?v=174"></script>
+    <script src="data/items/rings.js?v=174"></script>
+    <script src="data/items/items.js?v=174"></script>
 
     <!-- Monsters -->
-    <script src="data/monsters/region-1/spider_cave.js?v=101"></script>
-    <script src="data/monsters/region-1/wolf_den.js?v=101"></script>
-    <script src="data/monsters/region-1/blighted_swamp.js?v=101"></script>
-    <script src="data/monsters/region-2/grizzly_hills.js?v=101"></script>
-    <script src="data/monsters/region-2/giants_pass.js?v=101"></script>
-    <script src="data/monsters/region-2/twisted_forest.js?v=101"></script>
-    <script src="data/monsters/region-3/dragon_peak.js?v=101"></script>
-    <script src="data/monsters/misc.js?v=101"></script>
-    <script src="data/monsters/areas.js?v=101"></script>
-    <script src="data/monsters/monsters.js?v=101"></script>
+    <script src="data/monsters/region-1/spider_cave.js?v=174"></script>
+    <script src="data/monsters/region-1/wolf_den.js?v=174"></script>
+    <script src="data/monsters/region-1/blighted_swamp.js?v=174"></script>
+    <script src="data/monsters/region-2/grizzly_hills.js?v=174"></script>
+    <script src="data/monsters/region-2/giants_pass.js?v=174"></script>
+    <script src="data/monsters/region-2/twisted_forest.js?v=174"></script>
+    <script src="data/monsters/region-3/dragon_peak.js?v=174"></script>
+    <script src="data/monsters/misc.js?v=174"></script>
+    <script src="data/monsters/areas.js?v=174"></script>
+    <script src="data/monsters/monsters.js?v=174"></script>
 
-    <script src="data/items/sprites.js?v=101"></script>
+    <script src="data/items/sprites.js?v=174"></script>
 
-    <script src="data/events_data.js?v=101"></script>
-    <script src="data/talents.js?v=101"></script>
+    <script src="data/events_data.js?v=174"></script>
+    <script src="data/talents.js?v=174"></script>
 
     <!-- Events -->
-    <script src="events/alchemist.js?v=101"></script>
-    <script src="events/starting.js?v=101"></script>
-    <script src="events/rest.js?v=101"></script>
-    <script src="events/trap.js?v=101"></script>
-    <script src="events/fishing.js?v=101"></script>
-    <script src="events/treasure.js?v=101"></script>
-    <script src="events/shop.js?v=101"></script>
-    <script src="events/monster.js?v=101"></script>
-    <script src="events/blacksmith.js?v=101"></script>
-    <script src="events/sharpen.js?v=101"></script>
-    <script src="events/armorsmith.js?v=101"></script>
-    <script src="events/forge.js?v=101"></script>
-    <script src="events/weapon_merchant.js?v=101"></script>
-    <script src="events/shrine.js?v=101"></script>
-    <script src="events/TreasureRoom.js?v=101"></script>
+    <script src="events/alchemist.js?v=174"></script>
+    <script src="events/starting.js?v=174"></script>
+    <script src="events/rest.js?v=174"></script>
+    <script src="events/trap.js?v=174"></script>
+    <script src="events/fishing.js?v=174"></script>
+    <script src="events/treasure.js?v=174"></script>
+    <script src="events/shop.js?v=174"></script>
+    <script src="events/monster.js?v=174"></script>
+    <script src="events/blacksmith.js?v=174"></script>
+    <script src="events/sharpen.js?v=174"></script>
+    <script src="events/armorsmith.js?v=174"></script>
+    <script src="events/forge.js?v=174"></script>
+    <script src="events/weapon_merchant.js?v=174"></script>
+    <script src="events/shrine.js?v=174"></script>
+    <script src="events/TreasureRoom.js?v=174"></script>
 
-    <script src="events/relic_room.js?v=101"></script>
+    <script src="events/relic_room.js?v=174"></script>
     <!-- UI -->
-    <script src="game/ui/CacheManager.js?v=101"></script>
-    <script src="game/ui/InventoryUI.js?v=101"></script>
-    <script src="game/ui/EquipmentUI.js?v=101"></script>
-    <script src="game/ui/StatsUI.js?v=101"></script>
-    <script src="game/ui/CombatUI.js?v=101"></script>
-    <script src="game/ui/AreaUI.js?v=101"></script>
-    <script src="game/ui/TooltipManager.js?v=101"></script>
-    <script src="game/ui/SplatUI.js?v=101"></script>
-    <script src="game/ui/RoundUI.js?v=101"></script>
-    <script src="game/ui/RelicsUI.js?v=101"></script>
-    <script src="game/ui/EndUI.js?v=101"></script>
-    <script src="game/ui/AnimationUI.js?v=101"></script>
-    <script src="game/ui/IconArt.js?v=101"></script>
-    <script src="game/ui/ActorArt.js?v=101"></script>
-    <script src="game/ui/MonsterArt.js?v=101"></script>
-    <script src="game/ui/HeroArt.js?v=101"></script>
-    <script src="game/ui/SceneArt.js?v=101"></script>
-    <script src="game/ui/AreaArt.js?v=101"></script>
-    <script src="game/ui/LootArt.js?v=101"></script>
-    <script src="game/ui/StageUI.js?v=101"></script>
-    <script src="game/ui/MapUI.js?v=101"></script>
-    <script src="game/ui/PickUI.js?v=101"></script>
-    <script src="game/ui/TalentUI.js?v=101"></script>
-    <script src="game/ui/LevelUpUI.js?v=101"></script>
-    <script src="game/ui/ItemRow.js?v=101"></script>
-    <script src="game/ui/StoreArt.js?v=101"></script>
-    <script src="game/ui/StoreUI.js?v=101"></script>
-    <script src="game/ui/ResultUI.js?v=101"></script>
-    <script src="game/ui/WorkshopArt.js?v=101"></script>
-    <script src="game/ui/UpgradeUI.js?v=101"></script>
-    <script src="game/ui/PanelsUI.js?v=101"></script>
-    <script src="game/ui/ItemSheetUI.js?v=101"></script>
-    <script src="game/ui/QuickBarUI.js?v=101"></script>
-    <script src="game/ui/DebugUI.js?v=101"></script>
-    <script src="game/ui.js?v=101"></script>
+    <script src="game/ui/CacheManager.js?v=174"></script>
+    <script src="game/ui/InventoryUI.js?v=174"></script>
+    <script src="game/ui/EquipmentUI.js?v=174"></script>
+    <script src="game/ui/StatsUI.js?v=174"></script>
+    <script src="game/ui/CombatUI.js?v=174"></script>
+    <script src="game/ui/AreaUI.js?v=174"></script>
+    <script src="game/ui/TooltipManager.js?v=174"></script>
+    <script src="game/ui/SplatUI.js?v=174"></script>
+    <script src="game/ui/RoundUI.js?v=174"></script>
+    <script src="game/ui/RelicsUI.js?v=174"></script>
+    <script src="game/ui/EndCurse.js?v=174"></script>
+    <script src="game/ui/EndUI.js?v=174"></script>
+    <script src="game/ui/AnimationUI.js?v=174"></script>
+    <script src="game/ui/IconArt.js?v=174"></script>
+    <script src="game/ui/ActorArt.js?v=174"></script>
+    <script src="game/ui/MonsterArt.js?v=174"></script>
+    <script src="game/ui/HeroArt.js?v=174"></script>
+    <script src="game/ui/SceneArt.js?v=174"></script>
+    <script src="game/ui/AreaArt.js?v=174"></script>
+    <script src="game/ui/LootArt.js?v=174"></script>
+    <script src="game/ui/StageUI.js?v=174"></script>
+    <script src="game/ui/MapUI.js?v=174"></script>
+    <script src="game/ui/PickUI.js?v=174"></script>
+    <script src="game/ui/TalentUI.js?v=174"></script>
+    <script src="game/ui/LevelUpUI.js?v=174"></script>
+    <script src="game/ui/ItemRow.js?v=174"></script>
+    <script src="game/ui/StoreArt.js?v=174"></script>
+    <script src="game/ui/StoreUI.js?v=174"></script>
+    <script src="game/ui/ResultUI.js?v=174"></script>
+    <script src="game/ui/WorkshopArt.js?v=174"></script>
+    <script src="game/ui/UpgradeUI.js?v=174"></script>
+    <script src="game/ui/PanelsUI.js?v=174"></script>
+    <script src="game/ui/ItemSheetUI.js?v=174"></script>
+    <script src="game/ui/QuickBarUI.js?v=174"></script>
+    <script src="game/ui/DebugUI.js?v=174"></script>
+    <script src="game/ui.js?v=174"></script>
 
     <!-- Game -->
-    <script src="game/combat.js?v=101"></script>
-    <script src="game/AreaMap.js?v=101"></script>
-    <script src="game/game.js?v=101"></script>
-    <script src="game/loot.js?v=101"></script>
-    <script src="game/log.js?v=101"></script>
-    <script src="game/player.js?v=101"></script>
+    <script src="game/combat.js?v=174"></script>
+    <script src="game/AreaMap.js?v=174"></script>
+    <script src="game/game.js?v=174"></script>
+    <script src="game/loot.js?v=174"></script>
+    <script src="game/log.js?v=174"></script>
+    <script src="game/player.js?v=174"></script>
     <script> 
       document.addEventListener('DOMContentLoaded', () => { window.game = new Game(); window.game.start(); });
     </script>

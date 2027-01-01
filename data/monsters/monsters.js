@@ -1,3 +1,6 @@
+/** Beating this one wins the game. */
+const FINAL_BOSS = 'ancient_dragon';
+
 const MONSTERS = {
     ...(typeof SPIDER_CAVE_MONSTER_DATA !== 'undefined' ? SPIDER_CAVE_MONSTER_DATA : {}),
     ...(typeof WOLF_DEN_MONSTER_DATA !== 'undefined' ? WOLF_DEN_MONSTER_DATA : {}),

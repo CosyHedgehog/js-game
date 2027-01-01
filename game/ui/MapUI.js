@@ -141,19 +141,25 @@ class MapUI {
     fightDetails(place) {
         const monster = MONSTERS[place.monsterId];
         const stats = [['health', monster.health], ['attack', monster.attack], ['defense', monster.defense], ['speed', `${monster.speed}s`]];
-        if (monster.goldDrop) stats.push(['gold', monster.goldDrop.join('–')]);
-        const bossXp = this.ui.game.player.hasRelic('relic_boss_xp_bonus') ? 8 : 3;
-        const trophy = this.ui.game.player.isTrophy({ isBoss: place.type === 'boss', difficulty: monster.difficulty }) ? 1 : 0;
-        stats.push(['xp', (place.type === 'boss' ? bossXp : monster.difficulty === 'easy' ? 2 : monster.difficulty === 'medium' ? 3 : 4) + trophy]); // One is for finishing the round.
-        const names = { health: 'Health', attack: 'Attack', defense: 'Defense', speed: 'Attack speed', gold: 'Gold', xp: 'XP' };
-        return `<div class="map-stats">${stats.map(([stat, value]) => `<span title="${names[stat]}">${Icons.stat(stat)} ${value}</span>`).join('')}</div>
+        const { player } = this.ui.game;
+        const bounty = player.hasTalent('bounty') ? Combat.BOUNTY : 0;
+        if (monster.goldDrop) stats.push(['gold', monster.goldDrop.map(gold => gold + bounty).join('–')]);
+        const bossXp = player.hasRelic('relic_boss_xp_bonus') ? 8 : 3;
+        stats.push(['xp', place.type === 'boss' ? bossXp : monster.difficulty === 'easy' ? 2 : monster.difficulty === 'medium' ? 3 : 4]); // One is for finishing the round.
+        return `${this.statLine(stats)}
             <p>${monster.mechanics || monster.description || ''}</p>`;
+    }
+
+    statLine(stats) {
+        const names = { health: 'Health', attack: 'Attack', defense: 'Defense', speed: 'Attack speed', gold: 'Gold', xp: 'XP' };
+        return `<div class="map-stats">${stats.map(([stat, value]) => `<span title="${names[stat]}">${Icons.stat(stat)} ${value}${stat === 'xp' ? ' XP' : ''}</span>`).join('')}</div>`;
     }
 
     eventDetails(place) {
         const tool = this.toolFor(place);
-        const discount = place.discountPercent ? `<b>${place.discountPercent}% off today!</b> ` : '';
-        return `<p>${discount}${EVENTS_DATA[place.type].detailsTemplate}${tool ? ` <b>${tool.mapNote}</b>` : ''}</p>`;
+        // Finishing a round gives 1 XP. Beating the troll at his pool gives 3 in all.
+        return `${this.statLine([['xp', place.type === 'fishing' ? '1 or 3' : 1]])}
+            <p>${EVENTS_DATA[place.type].detailsTemplate}${tool ? ` <b>${tool.mapNote}</b>` : ''}</p>`;
     }
 
     /* ---------- Moving ---------- */

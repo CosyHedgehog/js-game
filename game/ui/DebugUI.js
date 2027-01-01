@@ -12,12 +12,12 @@ class DebugUI {
     static SPARE_AREAS = { cave_bat: 'spider_cave', large_spider: 'spider_cave', river_troll: 'blighted_swamp' };
 
     static GEAR = {
-        starter: ['wooden_sword', 'wooden_shield'],
+        starter: ['wooden_dagger', 'wooden_shield'],
         strong: ['steel_sword', 'steel_shield', 'steel_helm', 'steel_armor', 'steel_legs', 'ring_of_might']
     };
 
-    /** Everything needed to try the workshops, fishing and chests. */
-    static BAG = ['fishing_rod', 'thief_tools', 'blacksmith_hammer', 'wooden_shield', 'wooden_shield', 'leather_armor', 'bread', 'bread', 'health_potion'];
+    /** Everything needed to try the workshops, fishing, cooking and chests. */
+    static BAG = ['fishing_rod', 'thief_tools', 'blacksmith_hammer', 'wooden_shield', 'wooden_shield', 'leather_armor', 'small_fish', 'large_fish', 'health_potion'];
 
     /** The hero's bag has 18 slots and the strong gear takes 6 of them. */
     static MAX_ITEMS = 12;
@@ -78,13 +78,23 @@ class DebugUI {
 
     html() {
         const tile = (kind, id, name, picture) =>
-            `<button type="button" class="debug-tile" data-kind="${kind}" data-id="${id}" data-name="${name}"><span class="debug-picture">${picture}</span>${name}</button>`;
+            `<button type="button" class="debug-tile${kind === 'monster' && (MONSTERS[id].isBoss || MONSTERS[id].isMiniBoss) ? ' is-boss' : ''}" data-kind="${kind}" data-id="${id}" data-name="${name}"><span class="debug-picture">${picture}</span>${name}</button>`;
         const section = (title, tiles) => `<h3>${title}</h3><div class="debug-grid">${tiles.join('')}</div>`;
-        const monsters = Object.keys(MONSTERS).map(id => ({ id, boss: MONSTERS[id].isBoss || MONSTERS[id].isMiniBoss }));
-        const fightTile = ({ id }) => tile('monster', id, MONSTERS[id].name, ActorArt.portrait(id) || '❔');
+        const fightTile = (id) => tile('monster', id, MONSTERS[id].name, ActorArt.portrait(id) || '❔');
+        // Fights are grouped by area, in the order the hero meets them, with each area's boss last.
+        const fightAreas = AREA_CONFIG.flatMap(({ startRound, endRound, areas }) => Object.values(areas).map(({ name, monsters, miniBoss, finalBoss }) => ({
+            title: `${name} <small>Rounds ${startRound}–${endRound}</small>`,
+            ids: [...monsters, miniBoss || finalBoss].filter(id => MONSTERS[id])
+        })));
+        const spares = Object.keys(MONSTERS).filter(id => !fightAreas.some(area => area.ids.includes(id)));
         const events = Object.keys(EVENTS_DATA).filter(id => id !== 'monster');
-        const itemGroup = (title, items) => section(title, Object.keys(items).map(id =>
-            `<button type="button" class="debug-tile" data-give="item" data-id="${id}"><span class="debug-picture">${window.itemSprites[id] || '❔'}</span>${items[id].name}<span class="debug-count" hidden></span></button>`));
+        // The level has its own line, so the "needs level" warning that facts() gives a low hero is not wanted.
+        const anyLevel = { level: Infinity };
+        const itemTile = (item) => `<button type="button" class="debug-relic" data-give="item" data-id="${item.id}">
+            <span class="debug-picture">${window.itemSprites[item.id] || '❔'}</span>
+            <span><b>${item.name}</b>${ItemRow.facts(item, anyLevel)}<small>${item.levelRequirement ? `Level ${item.levelRequirement} · ` : ''}Worth ${item.value} gold</small></span>
+            <span class="debug-count" hidden></span></button>`;
+        const itemGroup = (title, items) => `<h3>${title}</h3><div class="debug-relics">${Object.values(items).map(itemTile).join('')}</div>`;
         // Each picture needs a sky of its own name, or they would all share the first one's colours.
         const areaTile = ([id, { name }]) => tile('area', id, name, AreaArt.draw(id, new Player()).replaceAll('area-sky', `area-sky-${id}`));
         const relicTile = (relic) =>
@@ -118,8 +128,8 @@ class DebugUI {
             <div class="debug-kit"><p role="status"></p><button type="button" data-action="clear">Clear</button><div class="debug-kit-items"></div></div>
         </div>
         <div data-page="fights">
-        ${section('Bosses', monsters.filter(m => m.boss).map(fightTile))}
-        ${section('Monsters', monsters.filter(m => !m.boss).map(fightTile))}
+        ${fightAreas.map(({ title, ids }) => section(title, ids.map(fightTile))).join('')}
+        ${spares.length ? section('Not in any area yet', spares.map(fightTile)) : ''}
         </div>
         <div data-page="events">
         ${section('Events', events.map(id => tile('event', id, EVENTS_DATA[id].choiceText, Icons.event(id))))}
@@ -129,7 +139,8 @@ class DebugUI {
             tile('screen', 'loot', 'Loot', Icons.event('loot')),
             tile('screen', 'boss_loot', 'Boss loot', Icons.event('loot')),
             tile('screen', 'defeat', 'Game over', Icons.event('defeat')),
-            tile('screen', 'victory', 'Victory', Icons.event('victory'))
+            tile('screen', 'hoard', 'Victory: the hoard', Icons.event('victory')),
+            tile('screen', 'curse', 'Victory: the curse', Icons.event('victory'))
         ])}
         <h3>Entering an area</h3>
         <div class="debug-grid debug-areas">${AREA_CONFIG.flatMap(tier => Object.entries(tier.areas)).map(areaTile).join('')}</div>
@@ -247,12 +258,13 @@ class DebugUI {
             tough: this.form.tough.checked
         };
         const place = test.kind === 'monster' ? this.homeOf(test.id)
+            : test.id === 'curse' ? this.homeOf(FINAL_BOSS)
             : test.kind === 'area' ? { area: test.id, round: AREA_CONFIG.find(tier => tier.areas[test.id]).startRound }
             : this.placeForRound(options.round);
         game.currentArea = place.area;
         game.currentRound = place.round;
         game.map = null;
-        game.player = this.makeHero(options, test.kind === 'monster');
+        game.player = this.makeHero(options, test.kind === 'monster' || test.id === 'curse');
         game.state = 'choosing';
         game.lastDefeatedEnemyName = null;
         game.pendingLoot = null;
@@ -264,10 +276,8 @@ class DebugUI {
             game.state = 'area_transition';
             game.ui.renderArea(test.name);
         }
-        else if (test.kind === 'event') {
-            const discountPercent = EVENTS_DATA[test.id].needsDiscount ? game.getRandomMerchantDiscount() : undefined;
-            game.startEncounter({ type: test.id, discountPercent });
-        } else game.startEncounter({ type: 'monster', monsterId: test.id });
+        else if (test.kind === 'event') game.startEncounter({ type: test.id });
+        else game.startEncounter({ type: 'monster', monsterId: test.id });
     }
 
     showScreen(id) {
@@ -279,7 +289,17 @@ class DebugUI {
             loot: () => this.showLoot(home.monsters[0], 5, ['iron_sword', 'bread']),
             boss_loot: () => this.showLoot(home.miniBoss || home.finalBoss, 9, ['steel_hammer', 'health_potion', 'ring_of_might'], PickUI.sample(Object.values(RELICS), 1)),
             defeat: () => this.showEnd(false),
-            victory: () => this.showEnd(true)
+            hoard: () => this.showVictory('hoard'),
+            // Starts with the last blow of the dragon fight, because the ending carries on from it.
+            curse: () => {
+                EndUI.victory = 'curse';
+                game.startEncounter({ type: 'monster', monsterId: FINAL_BOSS });
+                game.currentCombat.enemy.health = 1;
+                const weapon = game.player.inventory[game.player.equipment.weapon];
+                weapon.stats = { ...weapon.stats, attack: 99 };
+                game.ui.renderCombat(game.player, game.currentCombat.enemy);
+                document.getElementById('combat-start-button').click();
+            }
         };
         screens[id]();
     }
@@ -288,6 +308,11 @@ class DebugUI {
         const game = window.game;
         game.lastDefeatedEnemyName = MONSTERS[monsterId].name;
         game.enterLootState(gold, [...relics.map(relic => ({ ...relic, type: 'relic' })), ...items.map(item => game.createItem(item))]);
+    }
+
+    showVictory(name) {
+        EndUI.victory = name;
+        this.showEnd(true);
     }
 
     /** The real end screen, except its button returns here instead of starting a new game. */
@@ -347,7 +372,7 @@ class DebugUI {
         game.proceedToNextRound = done;
         game.continueJourney = done;
         game.continueAfterAreaTransition = done;
-        game.endGame = (won) => this.finish(won ? `You beat the ${this.last.name}` : `You were defeated (${this.last.name})`);
+        game.endGame = (won) => this.last.id === 'curse' ? this.showEnd(won) : this.finish(won ? `You beat the ${this.last.name}` : `You were defeated (${this.last.name})`);
         game.startEncounter = (encounter) => {
             Game.prototype.startEncounter.call(game, encounter);
             if (encounter.type !== 'monster' || !this.form.weak.checked || !game.currentCombat) return;
@@ -389,6 +414,7 @@ class DebugUI {
     /** Stops the current fight or event, including anything it had planned for a moment later. */
     stopEverything() {
         const game = window.game;
+        EndUI.victory = EndUI.CHOSEN;
         const newest = setTimeout(() => {}, 0);
         for (let id = 1; id <= newest; id++) clearTimeout(id);
         if (game.currentCombat) game.currentCombat.intervalId = null;

@@ -44,7 +44,7 @@ class Sharpen {
 
     hone(item) {
         const speed = this.speedOf(item);
-        const quicker = Math.max(0.1, speed - 0.5);
+        const quicker = Sharpen.honed(speed);
         return {
             name: 'Hone',
             kind: 'hone',
@@ -62,6 +62,9 @@ class Sharpen {
             })
         };
     }
+
+    /** Honing makes a weapon a fifth quicker, to the nearest tenth of a second so the number shown is the real one. */
+    static honed(speed) { return Math.round(speed * 0.8 * 10) / 10; }
 
     speedOf(item) { return item.speed ?? this.game.player.defaultAttackSpeed; }
 

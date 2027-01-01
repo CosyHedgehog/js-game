@@ -120,8 +120,10 @@ const StoreArt = (() => {
 
     const draw = (ui, place, stock) => {
         const { back, front, defs } = places[place];
-        const size = place === 'merchant' ? 38 : 27;
-        const goods = spots(stock.length, place).map((x, i) => `<g class="store-good" data-good="${i}">${sprite(ui, stock[i].item, x - size / 2, COUNTER - size + 4, size)}</g>`).join('');
+        const standing = spots(stock.length, place);
+        // A crowded counter has smaller things on it.
+        const size = Math.min(place === 'merchant' ? 38 : 27, Math.max(17, (standing[1] - standing[0] || 99) * 1.25));
+        const goods = standing.map((x, i) => `<g class="store-good" data-good="${i}">${sprite(ui, stock[i].item, x - size / 2, COUNTER - size + 4, size)}</g>`).join('');
         return SceneArt.frame(`store-view at-${place}`, defs, `
             ${back()}
             <g transform="translate(${KEEPER_X} ${COUNTER})"><g class="store-keeper">${keepers[place]()}</g></g>

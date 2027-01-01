@@ -21,6 +21,9 @@ const HeroArt = (() => {
     /** A closed hand, seen from the side with the grip running through it. */
     const fist = shape('M-7-8Q0-11 7-8Q10-1 8 7Q0 10-8 7Q-10-1-7-8Z', SKIN) + line('M-1-2.500H7.500M-1 2.500H7.500', '#b98362', 2);
 
+    /** An open hand with the fingers up and the palm to the right. The wrist is at 0,0. */
+    const palm = shape('M-7 5Q-10-6-8-14L-5-25Q-2-29 2-26L3-15Q9-19 12-15Q13-10 7-3L5 5Z', SKIN) + line('M-3-15L-1.500-22', '#b98362', 2);
+
     /* ---------- Weapons: upright, with the hand at 0,0 ---------- */
 
     const weapons = {
@@ -89,9 +92,17 @@ const HeroArt = (() => {
     /** What each slot holds, taken from a Player. */
     const gearOf = (player) => Object.fromEntries(Object.entries(player.equipment).map(([slot, index]) => [slot, index === null ? null : player.inventory[index]]));
 
+    const weaponFor = ({ id }) => weapons[Object.keys(weapons).find(kind => id.includes(kind))] || weapons.sword;
+
+    /** Just a weapon, standing upright with its grip at 0,0. Empty if there is none. */
+    const weapon = (item) => {
+        const found = look(item, 'iron');
+        return found ? weaponFor(found).draw(found.m) : '';
+    };
+
     const draw = (gear = {}) => {
         const weaponLook = look(gear.weapon, 'iron');
-        const weapon = weaponLook && (weapons[Object.keys(weapons).find(kind => weaponLook.id.includes(kind))] || weapons.sword);
+        const weapon = weaponLook && weaponFor(weaponLook);
         const shield = look(gear.shield, 'iron'), helm = look(gear.helm, 'iron');
         const chest = look(gear.body, 'iron'), trousers = look(gear.legs, 'iron');
 
@@ -101,7 +112,7 @@ const HeroArt = (() => {
 
         // The free arm holds the shield, helps with a two-handed weapon, or hangs by the hero's side.
         const helpingArm = weapon?.twoHanded ? limb('M-13-87L-5-58L22-43', 'M22-49L20-36', sleeve) + `<g transform="translate(33 -38) rotate(${weapon.angle})">${fist}</g>` : '';
-        const idleArm = shield || weapon?.twoHanded ? '' : shape('M-26-90Q-17-100-7-91L-8-62Q-17-57-25-62Z', sleeve.main) + dot(-17, -56, 8, SKIN);
+        const idleArm = shield || weapon?.twoHanded ? '' : `<g class="idle-arm">${shape('M-26-90Q-17-100-7-91L-8-62Q-17-57-25-62Z', sleeve.main) + dot(-17, -56, 8, SKIN)}</g>`;
 
         // The weapon arm comes off the front edge of the body. It is drawn behind the body, unless both hands must meet.
         const hand = `<g transform="translate(43 -60) rotate(${weapon ? weapon.angle : 15})">${weapon ? weapon.draw(weaponLook.m) : ''}${fist}</g>` +
@@ -116,6 +127,25 @@ const HeroArt = (() => {
             ${weapon?.twoHanded ? weaponArm : ''}
             ${idleArm}
             ${shield ? `<g class="shield">${(shields[shield.material] || shields.iron)(shield.m)}</g>` : ''}`;
+    };
+
+    /** Both arms held out with open palms, as if to a fire. `far` goes behind the hero and `near` in front. */
+    const reachingArms = (gear) => {
+        const sleeve = look(gear.body, 'iron')?.m || TUNIC;
+        return {
+            far: limb('M12-88L36-68L66-74', 'M63-81L66-67', sleeve) + `<g transform="translate(74 -76) rotate(12)">${palm}</g>`,
+            near: limb('M-12-86L10-60L48-62', 'M45-69L47-55', sleeve) + `<g transform="translate(56 -63) rotate(12)">${palm}</g>`
+        };
+    };
+
+    /** Both hands closed around a stick that rises gently to the right, through 54,-62 and 78,-70. `near` goes in front of the stick. */
+    const holdingArms = (gear) => {
+        const sleeve = look(gear.body, 'iron')?.m || TUNIC;
+        const grip = (x, y) => `<g transform="translate(${x} ${y}) rotate(71)">${fist}</g>`;
+        return {
+            far: limb('M12-88L38-66L68-69', 'M65-76L67-62', sleeve),
+            near: grip(78, -70) + limb('M-12-86L10-58L45-60', 'M42-67L44-53', sleeve) + grip(54, -62)
+        };
     };
 
     /* ---------- Poison and fire: hidden until StageUI marks the hero as poisoned or burning ---------- */
@@ -141,6 +171,9 @@ const HeroArt = (() => {
 
     return {
         draw,
+        reachingArms,
+        holdingArms,
+        weapon,
         ailments,
         gearOf,
         /** Changes whenever the hero would look different. */

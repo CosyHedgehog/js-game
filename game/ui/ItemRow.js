@@ -1,17 +1,17 @@
 /** One line in a list of things to buy, sell or take. What the item does is on the row, so nothing has to pop up. */
 const ItemRow = {
-    /** `button` is { label, key, disabled }. The key comes back as the button's data-row. */
-    html(ui, item, { button, tag = '', oldPrice = '', isDone = false }) {
+    /** `button` is { label, key, disabled }. The key comes back as the button's data-row. `isFree` makes the row stand out. */
+    html(ui, item, { button, tag = '', oldPrice = '', isFree = false, isDone = false }) {
         const picture = item.type === 'gold' ? Icons.stat('gold') : item.type === 'relic' ? Icons.relic(item) : ui.getItemSprite(item);
         const facts = ItemRow.facts(item, ui.game.player);
-        return `<div class="item-row ${isDone ? 'is-done' : ''}">
+        return `<div class="item-row ${isDone ? 'is-done' : ''} ${isFree ? 'is-free' : ''}">
             <span class="item-row-picture">${picture}</span>
             <span class="item-row-text">
                 <b>${item.name}</b>${tag ? ` <span class="item-row-tag">${tag}</span>` : ''}
                 ${facts ? `<span class="item-row-facts">${facts}</span>` : ''}
             </span>
             <span class="item-row-buy">
-                ${oldPrice ? `<s>${oldPrice}</s>` : ''}
+                ${oldPrice ? `<s>${oldPrice} gold</s>` : ''}
                 <button type="button" data-row="${button.key}" aria-label="${button.label}: ${item.name}" ${button.disabled ? 'disabled' : ''}>${button.label}</button>
             </span>
         </div>`;

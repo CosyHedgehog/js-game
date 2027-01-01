@@ -19,7 +19,7 @@ const AREA_CONFIG = [
                 name: "Blighted Swamp",
                 tooltip: "A swamp filled with various creatures that have been corrupted by the blight.",
                 monsters: ['giant_frog', 'mutated_mushroom'],
-                miniBoss: 'globulus'
+                miniBoss: 'miremaw'
             },
         }
     },
@@ -42,7 +42,7 @@ const AREA_CONFIG = [
             'twisted_forest': {
                 name: "Twisted Forest",
                 tooltip: "A dense forest where the trees have become sentient and twisted.",
-                monsters: ['mountain_goat', 'mountain_lion'],
+                monsters: ['twigling', 'hollow_stag'],
                 miniBoss: 'thornroot'
             }
         }

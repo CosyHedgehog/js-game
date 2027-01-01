@@ -17,6 +17,7 @@ class StageUI {
         this.coated = Boolean(enemy.coat);
         this.throwing = false;
         this.breathing = false;
+        this.knifeThrown = false;
         this.stunned = false;
         this.ailing = { poison: false, burning: false };
         this.brief = null;
@@ -38,6 +39,7 @@ class StageUI {
                 ${enemy.speedIncreaseThreshold ? this.drawGhosts(art) : ''}
                 ${rig('enemy', 264, art.draw(enemy.currentForm || undefined) + (enemy.slimeCoat ? MonsterArt.slime_coat() : ''), art.scale, this.drawMood(enemy))}
                 ${enemy.hasTimedStun ? this.drawStun() : ''}
+                <g class="knife" opacity="0" stroke="#140f1c" stroke-width="2.5" stroke-linejoin="round"><path d="M-2-5H14L25 0L14 5H-2Z" fill="#cfe3ee"/><path d="M-14-3H-4V3H-14Z" fill="#6b4430"/><path d="M-5-8H-1V8H-5Z" fill="#e8b24a"/></g>
                 <path class="slash" d="M0 0Q60 30 40 110Q48 40 0 0Z" fill="#fff" opacity="0"/>
                 ${enemy.hasBreathAttack ? this.drawFire() : ''}
                 ${enemy.enrageAttackMultiplier ? '<g class="roar" fill="none" stroke="#ffd9c9" stroke-width="6" stroke-linecap="round" opacity="0"><path d="M160 108Q148 122 160 138"/><path d="M144 98Q124 122 144 148"/><path d="M128 88Q100 122 128 158"/></g>' : ''}
@@ -253,7 +255,9 @@ class StageUI {
         if (this.stunned && !player.isStunned) this.setStunned(false);
         this.showAilment('poison', Boolean(player.activeEffects.poison), `${enemy.name} poisons you!`);
         this.showAilment('burning', Boolean(player.activeEffects.burning), 'You are on fire!');
-        this.svg?.classList.toggle('safe', player.fight?.safeSeconds > 0);
+        this.svg?.classList.toggle('tough', player.fight?.toughSeconds > 0);
+        const knifeSeconds = (player.fight?.knifeIn ?? Infinity) / this.speed;
+        if (knifeSeconds <= 0.4 && !this.knifeThrown) this.throwKnife(Math.max(80, knifeSeconds * 1000));
         if (this.brief && --this.brief.ticks <= 0) {
             if (document.getElementById('combat-banner').textContent === this.brief.text) this.say('');
             this.brief = null;
@@ -404,6 +408,17 @@ class StageUI {
             { opacity: 1, transform: 'translate(112px, 196px) rotate(-200deg) scale(.8)' }], msUntilHit - release, { delay: release, easing: 'linear' });
     }
 
+    /** The Hired Blade talent: a knife flies in from behind the hero, over their head. */
+    throwKnife(msUntilHit) {
+        this.knifeThrown = true;
+        this.animate(this.svg?.querySelector('.knife'), [
+            { opacity: 1, transform: 'translate(-30px, 96px) rotate(-14deg) scale(1.3)' },
+            { opacity: 1, transform: 'translate(110px, 74px) rotate(4deg) scale(1.3)', offset: 0.5 },
+            { opacity: 1, transform: 'translate(238px, 138px) rotate(28deg) scale(1.3)' }], msUntilHit, { easing: 'linear' });
+    }
+
+    knifeLanded() { this.knifeThrown = false; }
+
     /** The boulder has landed on the hero. */
     boulderLanded(enemy) {
         this.throwing = false;
@@ -499,6 +514,17 @@ class StageUI {
     breath() {
         this.breathing = false;
         this.shake(0.6);
+    }
+
+    /** The dragon's last moment, ending in the pose where the ending takes over. */
+    stagger() {
+        this.stopMeal();
+        this.shake(1);
+        this.animate(this.rigs?.enemy, [
+            { transform: 'none' },
+            { transform: 'translateX(9px) rotate(5deg)', offset: 0.3 },
+            { transform: 'translateX(-3px) rotate(-2deg)', offset: 0.7 },
+            { transform: 'none' }], 650, { easing: 'ease-in-out' });
     }
 
     die(who) {

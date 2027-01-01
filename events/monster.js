@@ -5,7 +5,9 @@ class Monster {
     }
 
     handle(monsterId) {
-        const monsterData = MONSTERS[monsterId];
+        const tier = AREA_CONFIG.findIndex(({ startRound, endRound }) => this.game.currentRound >= startRound && this.game.currentRound <= endRound);
+        // Monsters that live in more than one part of the game get stronger with `later`.
+        const monsterData = MONSTERS[monsterId] && { ...MONSTERS[monsterId], ...MONSTERS[monsterId].later?.[tier - 1] };
         if (!monsterData) {
             console.error("Monster data not found:", monsterId);
             this.game.addLog("Error: Encountered an unknown creature.");

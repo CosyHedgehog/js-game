@@ -83,10 +83,11 @@ class Blacksmith {
 
          let finalSpeed = baseTemplate.speed; 
          if(outputIsHoned) {
-            finalSpeed = Math.max(0.1, (baseTemplate.speed ?? this.game.player.defaultAttackSpeed) - 0.5);
+            finalSpeed = Sharpen.honed(baseTemplate.speed ?? this.game.player.defaultAttackSpeed);
          }
 
          let description = `Two ${baseTemplate.name} forged together.\n`;
+         if (baseTemplate.levelRequirement) description += `Level Required: ${baseTemplate.levelRequirement}\n`;
          if (newStats.attack > (baseTemplate.stats?.attack || 0)) description += `Attack: +${newStats.attack}\n`;
          else if (baseTemplate.stats?.attack) description += `Attack: +${baseTemplate.stats.attack}\n`; 
 
@@ -113,6 +114,7 @@ class Blacksmith {
               stats: newStats,
               speed: finalSpeed,
               hands: baseTemplate.hands,
+              levelRequirement: baseTemplate.levelRequirement,
               isForged: true,
               isSharpened: outputIsSharpened,
               isHoned: outputIsHoned,

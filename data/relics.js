@@ -97,12 +97,12 @@ const RELICS = {
         rarity: 'common',
         emoji: '🐟'
     },
-    'relic_no_eat_delay': {
-        id: 'relic_no_eat_delay',
-        name: 'Quick Eater',
-        description: 'Eating no longer has a delay',
+    'relic_strong_brew': {
+        id: 'relic_strong_brew',
+        name: 'Strong Brew',
+        description: 'Attack and defense potions give 1 extra, speed potions 0.1s',
         rarity: 'rare',
-        emoji: '🍴'
+        emoji: '⚗️'
     },
     'relic_shield_def': {
         id: 'relic_shield_def',

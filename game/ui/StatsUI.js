@@ -147,9 +147,6 @@ class StatsUI {
             speedTooltip = `Time between your attacks <br> (lower is faster, minimum 0.5s).<br>Boosted by -${player.tempSpeedReduction.toFixed(1)}s <br> (until combat ends).`;
         }
          // Add shrine contribution to tooltip if applicable
-        if (player.shrineSpeedReduction > 0) {
-            speedTooltip += `<br>-${player.shrineSpeedReduction.toFixed(1)}s from shrine`;
-        }
         if (this.ui.statSpeed) this.ui.statSpeed.innerHTML = speedText;
         if (this.ui.statSpeedElement) this.ui.statSpeedElement.dataset.tooltipText = speedTooltip;
 

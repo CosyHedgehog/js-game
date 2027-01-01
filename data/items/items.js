@@ -37,10 +37,12 @@ const RARE_ARMOR = filterItems(ITEMS, 'rare', ['armor']);
 // Dynamically generate rarity lists for rings
 const COMMON_RINGS = filterItems(ITEMS, 'common', ['ring']).filter(key => ITEMS[key].slot === 'ring');
 const UNCOMMON_RINGS = filterItems(ITEMS, 'uncommon', ['ring']).filter(key => ITEMS[key].slot === 'ring');
+const SILVER_RINGS = Object.keys(RINGS).filter(id => RINGS[id].metal === 'silver');
+const GOLD_RINGS = Object.keys(RINGS).filter(id => RINGS[id].metal === 'gold');
 
-const COMMON_FOOD = filterItems(ITEMS, 'common', ['consumable']).filter(key => !ITEMS[key].isPotion);
-const UNCOMMON_FOOD = filterItems(ITEMS, 'uncommon', ['consumable']).filter(key => !ITEMS[key].isPotion);
-const RARE_FOOD = filterItems(ITEMS, 'rare', ['consumable']).filter(key => !ITEMS[key].isPotion);
+const COMMON_FOOD = filterItems(ITEMS, 'common', ['consumable']).filter(key => !ITEMS[key].isPotion && !ITEMS[key].isCooked);
+const UNCOMMON_FOOD = filterItems(ITEMS, 'uncommon', ['consumable']).filter(key => !ITEMS[key].isPotion && !ITEMS[key].isCooked);
+const RARE_FOOD = filterItems(ITEMS, 'rare', ['consumable']).filter(key => !ITEMS[key].isPotion && !ITEMS[key].isCooked);
 
 const COMMON_TOOLS = filterItems(ITEMS, 'common', ['tool']);
 const UNCOMMON_TOOLS = filterItems(ITEMS, 'uncommon', ['tool']); // Will be empty for now

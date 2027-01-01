@@ -109,10 +109,13 @@ window.itemSprites = (() => {
 
     /* ---------- Food, tools and rings ---------- */
 
-    const fish = (scale, body, fin, belly) => `<g transform="translate(24 24) scale(${scale}) translate(-24 -24)">` +
+    const fish = (scale, body, fin, belly, marks = '') => `<g transform="translate(24 24) scale(${scale}) translate(-24 -24)">` +
         shape('M33 24L45 13Q42 24 45 35Z', fin) + shape('M16 14Q24 4 31 14ZM19 34L24 41L28 33Z', fin) +
         shape('M3 25Q12 11 24 12Q33 13 38 24Q33 36 23 36Q11 36 3 25Z', body) + flat('M5 26Q14 32 23 31Q31 30 36 25Q32 34.700 23 34.700Q12 34.700 5 26Z', belly) +
-        line('M16 17Q20 24 16 31', '#140f1c', 2) + dot(11, 22, 2, '#140f1c') + '</g>';
+        line('M16 17Q20 24 16 31', '#140f1c', 2) + marks + dot(11, 22, 2, '#140f1c') + '</g>';
+    /** Browned, with marks from the fire and a little steam. */
+    const cookedFish = (scale, body, fin, belly) => fish(scale, body, fin, belly, line('M21 17L24 30M26 16.500L29 29M31 18L33 26', '#5a2d14', 2.400)) +
+        [[17, 9], [27, 8]].map(([x, y]) => line(`M${x} ${y}q-3-2.500 0-4t0-4`, '#f4ecd8', 1.800)).join('');
 
     const ring = (band, gem, mark) =>
         `<circle cx="24" cy="31" r="12" fill="none" stroke-width="8.500"/><circle cx="24" cy="31" r="12" fill="none" stroke="${band}" stroke-width="4.500"/>` +
@@ -127,6 +130,9 @@ window.itemSprites = (() => {
         small_fish: fish(0.8, '#a9bccb', '#7f95a8', '#e3ecf2'),
         medium_fish: fish(0.95, '#4c9ed0', '#2f6f9e', '#bfe3f5'),
         large_fish: fish(1.06, '#eab13c', '#cf6a2c', '#fbe7ad'),
+        cooked_small_fish: cookedFish(0.8, '#b58a5c', '#7d5734', '#dcb987'),
+        cooked_medium_fish: cookedFish(0.95, '#a9602d', '#703a1b', '#d99a5c'),
+        cooked_large_fish: cookedFish(1.06, '#cf7a2b', '#8f4317', '#f0b566'),
         fishing_rod: line('M8 43Q20 20 37 6', '#140f1c', 7) + line('M8 43Q20 20 37 6', '#b97d47', 3) + line('M37 6Q43 16 40 27', '#dfe9f5', 1.800) +
             shape('M37 27H43V32H37Z', '#d8434b') + line('M40 32V38Q40 43 36 42Q33.500 41 34 38', '#c9d2df', 2.500) + dot(17, 29, 5, BRASS) + dot(17, 29, 1.200, '#140f1c'),
         blacksmith_hammer: tilt(shape('M20.500 16H27.500V46H20.500Z', '#b97d47') + shape('M20.500 36H27.500V46H20.500Z', GRIP) +

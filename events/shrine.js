@@ -1,15 +1,5 @@
-// Configuration for Shrine event values
-const SHRINE_ATTACK_INCREASE = 1;
-const SHRINE_DEFENSE_INCREASE = 1;
-const SHRINE_SPEED_REDUCTION = 0.2;
-
-// Configuration for Shrine costs based on round
-const SHRINE_COSTS_R1_5   = { hp: 5,  maxHp: 1, gold: 5  };
-const SHRINE_COSTS_R6_10  = { hp: 8,  maxHp: 2, gold: 8  };
-const SHRINE_COSTS_R11_15 = { hp: 11, maxHp: 3, gold: 11 };
-const SHRINE_COSTS_R16_20 = { hp: 14, maxHp: 4, gold: 14 };
-const SHRINE_COSTS_R21_25 = { hp: 17, maxHp: 5, gold: 17 };
-const SHRINE_COSTS_R26_30 = { hp: 20, maxHp: 6, gold: 20 };
+/** How much of the hero's max health the shrine asks for. */
+const SHRINE_HEALTH_SHARE = 0.8;
 
 /** An old stone face in the woods. What the hero offers flies into its bowl, and its power answers. */
 class Shrine {
@@ -18,77 +8,165 @@ class Shrine {
         this.ui = ui;
     }
 
+    /** It takes rings, and any weapon or armour better than wood and leather. */
+    static wants(item) { return item?.type === 'ring' || (['weapon', 'armor'].includes(item?.type) && item.rarity !== 'common'); }
+
     handle() {
-        const { player } = this.game;
-        const costs = this.getShrineCosts(this.game.currentRound);
-        const trade = (cost, gain) => `<span class="cost">−${cost}</span> for <b>${gain}</b>`;
         this.game.state = 'shrine';
-        this.game.addLog("An ancient shrine pulses with power.");
+        this.game.addLog('An ancient shrine pulses with power.');
+        this.showOffers();
+    }
+
+    showOffers() {
         this.ui.renderPick({
             title: 'Ancient Shrine',
             text: 'The stone hums. What will you offer?',
             scene: this.drawScene(),
             canLeave: true,
-            options: [
-                {
-                    name: 'Offer health',
-                    gift: 'attack',
-                    description: trade(`${costs.hp} health`, `+${SHRINE_ATTACK_INCREASE} attack`),
-                    picture: Icons.stat('attack'),
-                    blocked: player.health <= costs.hp && 'Not enough health',
-                    run: () => {
-                        player.takeRawDamage(costs.hp);
-                        player.baseAttack += SHRINE_ATTACK_INCREASE;
-                        player.shrineAttackIncrease += SHRINE_ATTACK_INCREASE;
-                    }
-                },
-                {
-                    name: 'Offer vitality',
-                    gift: 'defense',
-                    description: trade(`${costs.maxHp} max health`, `+${SHRINE_DEFENSE_INCREASE} defense`),
-                    picture: Icons.stat('defense'),
-                    blocked: player.maxHealth <= costs.maxHp && 'Not enough max health',
-                    run: () => {
-                        player.maxHealth -= costs.maxHp;
-                        player.health = Math.min(player.health, player.getMaxHealth());
-                        player.baseDefense += SHRINE_DEFENSE_INCREASE;
-                        player.shrineDefenseIncrease += SHRINE_DEFENSE_INCREASE;
-                    }
-                },
-                {
-                    name: 'Offer gold',
-                    gift: 'speed',
-                    description: trade(`${costs.gold} gold`, `${SHRINE_SPEED_REDUCTION.toFixed(1)}s faster attacks`),
-                    picture: Icons.stat('speed'),
-                    blocked: player.gold < costs.gold && 'Not enough gold',
-                    run: () => {
-                        player.spendGold(costs.gold);
-                        player.shrineSpeedReduction += SHRINE_SPEED_REDUCTION;
-                    }
-                }
-            ],
-            onPick: ({ run, gift }) => this.accept(run, gift)
+            options: this.offers,
+            onPick: ({ run }) => run(),
+            onBagChange: () => this.ui.pickUI.drawOptions(this.offers)
         });
     }
 
-    /** `gift` is the stat the shrine raises, which decides what the scene shows. */
-    accept(run, gift) {
+    get offers() {
         const { player } = this.game;
-        const stats = () => [
-            ['Attack', player.getAttack()],
-            ['Defense', player.getDefense()],
-            ['Speed', `${player.getAttackSpeed().toFixed(1)}s`],
-            ['Max health', player.getMaxHealth(), true],
-            ['Health', player.health, true],
-            ['Gold', player.gold, true]
+        const cost = Math.floor(player.getMaxHealth() * SHRINE_HEALTH_SHARE);
+        // What the hero gets stands out. The price is a quiet line below it, and gives way to the reason if they can't pay.
+        const offer = (name, picture, gift, price, blocked, run) =>
+            ({ name, picture, description: `<b>${gift}</b>${blocked ? '' : `<span class="pick-price">${price}</span>`}`, blocked, run });
+        return [
+            offer('Offer health', Icons.stat('attack'), '+1 attack', `Costs ${cost} health`,
+                player.health <= cost && `Needs ${cost + 1} health`,
+                () => this.accept('attack', () => {
+                    player.takeRawDamage(cost);
+                    player.baseAttack++;
+                    player.shrineAttackIncrease++;
+                })),
+            offer('Offer item', Icons.stat('defense'), '+1 defense', 'Costs iron, steel or a ring',
+                !player.inventory.some(Shrine.wants) && 'Needs iron, steel or a ring',
+                () => this.chooseItem()),
+            offer('Offer relic', Icons.event('relic_room'), 'A random new relic', 'Costs one of yours',
+                !player.relics.length && 'Needs a relic to swap',
+                () => this.chooseRelic())
         ];
+    }
+
+    /** Shows a list in place of the three offerings, and keeps the drawing as it is. `redraw` runs when the bag changes. */
+    showList({ title, text, rows, onOffer, redraw = null }) {
+        if (!rows) return this.showOffers();
+        const { area } = this.ui.pickUI;
+        area.querySelector('h3').textContent = title;
+        area.querySelector('.ui-description').textContent = text;
+        let list = area.querySelector('.shrine-list');
+        if (!list) {
+            list = document.createElement('div');
+            list.className = 'item-rows shrine-list';
+            area.querySelector('.pick-options').replaceWith(list);
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'leave-button';
+            back.textContent = 'Back';
+            back.onclick = () => this.showOffers();
+            area.querySelector('.leave-button').replaceWith(back);
+            this.scrollToTop();
+        }
+        list.innerHTML = rows;
+        list.querySelectorAll('[data-row]').forEach(button => { button.onclick = () => onOffer(Number(button.dataset.row)); });
+        this.ui.pickUI.onBagChange = redraw;
+    }
+
+    scrollToTop() {
+        for (let box = this.ui.pickUI.area; box; box = box.parentElement) box.scrollTop = 0;
+    }
+
+    chooseItem() {
+        const { player } = this.game;
+        const worn = Object.values(player.equipment);
+        // The cheapest comes first, because everything earns the same gift.
+        const rows = player.inventory.map((item, index) => ({ item, index })).filter(({ item }) => Shrine.wants(item)).sort((a, b) => a.item.value - b.item.value)
+            .map(({ item, index }) => ItemRow.html(this.ui, item, { tag: worn.includes(index) ? 'Equipped' : '', button: { key: index, label: 'Offer' } })).join('');
+        this.showList({
+            title: 'Offer an item', text: 'You get +1 defense. Wood and leather are too plain.', rows,
+            onOffer: (index) => this.giveItem(index), redraw: () => this.chooseItem()
+        });
+    }
+
+    giveItem(index) {
+        const { player } = this.game;
+        const item = player.inventory[index];
+        this.throwIn('defense', this.ui.getItemSprite(item));
+        this.game.addLog(`You offer your ${item.name}.`);
+        this.accept('defense', () => {
+            Object.keys(player.equipment).forEach(slot => { if (player.equipment[slot] === index) player.equipment[slot] = null; });
+            player.inventory[index] = null;
+            player.health = Math.min(player.health, player.getMaxHealth());
+            player.baseDefense++;
+            player.shrineDefenseIncrease++;
+        });
+    }
+
+    chooseRelic() {
+        const { relics } = this.game.player;
+        this.showList({
+            title: 'Offer a relic', text: 'You get a random new one back. This one is gone for good.',
+            rows: relics.map((relic, index) => ItemRow.html(this.ui, { ...relic, type: 'relic' }, { button: { key: index, label: 'Offer' } })).join(''),
+            onOffer: (index) => this.giveRelic(relics[index])
+        });
+    }
+
+    giveRelic(given) {
+        const { player } = this.game;
+        const [fresh] = PickUI.sample(Object.values(RELICS).filter(({ id }) => id !== given.id && !player.hasRelic(id)), 1);
+        // With every relic in hand there is nothing new to give.
+        if (!fresh) return this.showOffers();
+        this.throwIn('relic', Icons.relic(given));
+        this.game.addLog(`You offer your ${given.name}.`);
+        player.removeRelic(given.id);
+        player.addRelic(fresh);
+        this.ui.pickUI.onBagChange = null;
+
+        // The new relic rises out of the bowl and then goes to the hero.
+        const scene = document.querySelector('.shrine-scene');
+        scene.lastElementChild.insertAdjacentHTML('beforeend', `<g transform="translate(236 52)" stroke="none"><g class="shrine-new">
+            <circle r="25" fill="${RelicRoom.GLOWS[fresh.rarity] || RelicRoom.GLOWS.common}" opacity=".35"/>${this.sized(Icons.relic(fresh), 42)}</g></g>`);
+        scene.classList.add('is-given', 'gives-relic');
+        this.ui.resultUI.showOnPick({ title: 'The shrine accepts', text: fresh.name, showMs: 5200 });
+        const result = this.ui.pickUI.area.querySelector('.pick-result');
+        result.classList.add('shrine-reveal');
+        result.insertAdjacentHTML('beforeend', `<p class="ui-description">${fresh.description}</p>`);
+        this.scrollToTop();
+        // The hero's relics only change on screen once the new one has been seen.
+        setTimeout(() => this.ui.renderRelics(), 2000);
+    }
+
+    /** Sets the picture of what the hero throws into the bowl. */
+    throwIn(gift, picture) {
+        document.querySelector(`.shrine-offering.for-${gift}`).innerHTML = `<g class="shrine-gift">${this.sized(picture, 36)}</g>`;
+    }
+
+    /** An icon that fits in the drawing, with its middle at 0,0. */
+    sized(picture, size) {
+        return picture.replace('<svg ', `<svg x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" overflow="visible" `);
+    }
+
+    /** `gift` is the stat the shrine raises, which decides what the scene shows. */
+    accept(gift, run) {
+        const { player } = this.game;
+        const stats = () => [['Attack', player.getAttack()], ['Defense', player.getDefense()], ['Speed', player.getAttackSpeed()], ['Max health', player.getMaxHealth()], ['Health', player.health]];
         const before = stats();
+        this.ui.pickUI.onBagChange = null;
         run();
-        const changes = stats().map(([label, value, isCost], index) => [label, before[index][1], value, isCost]).filter(([, from, to]) => from !== to);
+        const changes = stats().map(([label, to], i) => {
+            const from = before[i][1], isSpeed = label === 'Speed';
+            const show = (value) => isSpeed ? `${value.toFixed(1)}s` : value;
+            return [label, show(from), show(to), isSpeed ? to > from : to < from];
+        }).filter(([, from, to]) => from !== to);
         this.game.addLog(`The shrine accepts your offering. ${changes.map(([label, from, to]) => `${label} ${from} → ${to}`).join(', ')}`);
         document.querySelector('.shrine-scene').classList.add('is-given', `gives-${gift}`);
         this.ui.renderAll();
         this.ui.resultUI.showOnPick({ title: 'The shrine accepts', changes, showMs: 3300 });
+        this.scrollToTop();
     }
 
     drawScene() {
@@ -134,28 +212,11 @@ class Shrine {
                 <path class="shrine-beam" d="M-24 0H24L36 176H-36Z" fill="url(#shrine-beam)" stroke="none"/>
                 <g transform="translate(0 174)">${SceneArt.hero(this.game.player)}</g>
                 <g transform="translate(26 116)">
-                    ${offering('attack', heart('#ee5a62'))}${offering('defense', heart('#ffb0b8'))}
-                    ${offering('speed', '<circle r="8" fill="#e8b24a"/><circle r="4.500" fill="#f7d27a" stroke="#b97f22" stroke-width="1.200"/>')}
+                    ${offering('attack', heart('#ee5a62'))}
+                    <g class="shrine-offering for-defense"></g><g class="shrine-offering for-relic"></g>
                 </g>
-                <g transform="translate(0 52)"><g class="shrine-reward">${reward('attack', 'sword', 45)}${reward('defense', 'shield')}${reward('speed', 'bolt')}</g></g>
+                <g transform="translate(0 52)"><g class="shrine-reward">${reward('attack', 'sword', 45)}${reward('defense', 'shield')}</g></g>
             </g>
             <g stroke="none">${mist}${fireflies}</g>`);
-    }
-
-    // Helper to get costs based on round
-    getShrineCosts(round) {
-        if (round <= 5) {
-            return SHRINE_COSTS_R1_5;
-        } else if (round <= 10) {
-            return SHRINE_COSTS_R6_10;
-        } else if (round <= 15) {
-            return SHRINE_COSTS_R11_15;
-        } else if (round <= 20) {
-            return SHRINE_COSTS_R16_20;
-        } else if (round <= 25) {
-            return SHRINE_COSTS_R21_25;
-        } else { // 26-30
-            return SHRINE_COSTS_R26_30;
-        }
     }
 }

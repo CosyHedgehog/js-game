@@ -41,13 +41,13 @@ const ARMOR = {
     },
     'steel_helm': {
         id: 'steel_helm', name: 'Steel Helm', type: 'armor', slot: 'helm', rarity: 'rare',
-        stats: { defense: 3 }, value: 15, levelRequirement: 3,
-        description: 'Superior head protection.\nLevel Required: 3\n🛡️Defense: +3'
+        stats: { defense: 3 }, value: 15, levelRequirement: 4,
+        description: 'Superior head protection.\nLevel Required: 4\n🛡️Defense: +3'
     },
     'steel_armor': {
         id: 'steel_armor', name: 'Steel Armor', type: 'armor', slot: 'body', rarity: 'rare',
-        stats: { defense: 4 }, value: 20, levelRequirement: 4,
-        description: 'Superior body protection.\nLevel Required: 4\n🛡️Defense: +4'
+        stats: { defense: 5 }, value: 20, levelRequirement: 5,
+        description: 'Superior body protection.\nLevel Required: 5\n🛡️Defense: +5'
     },
     'steel_legs': {
         id: 'steel_legs', name: 'Steel Legs', type: 'armor', slot: 'legs', rarity: 'rare',

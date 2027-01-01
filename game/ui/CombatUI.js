@@ -35,7 +35,6 @@ class CombatUI {
     updateCombatTimers(playerTimer, enemyTimer, playerDelay = 0,
         enemyBreathTimer, enemyBreathInterval,
         enemyStunTimer, enemyStunInterval,
-        enemyRegenTimer, enemyRegenInterval,
         enemyFormSwitchTimer, enemyFormSwitchInterval,
         currentEnemyForm) {
             const playerTimerEl = document.getElementById('combat-player-timer');
@@ -48,9 +47,6 @@ class CombatUI {
         const enemyStunTimerEl = document.getElementById('combat-enemy-stun-timer');
         const enemyStunTimerContainer = document.querySelector('.stun-timer');
         const enemyStunTimerBar = document.querySelector('.enemy-stun-timer');
-        const enemyRegenTimerEl = document.getElementById('combat-enemy-regen-timer');
-        const enemyRegenTimerContainer = document.querySelector('.regen-timer');
-        const enemyRegenTimerBar = document.querySelector('.enemy-regen-timer');
         const enemyFormSwitchTimerEl = this.ui.combatEnemyFormSwitchTimerText;
         const enemyFormSwitchTimerContainer = this.ui.combatEnemyFormSwitchTimerContainer;
         const enemyFormSwitchTimerBar = this.ui.combatEnemyFormSwitchTimerBar;
@@ -122,19 +118,6 @@ class CombatUI {
                 }
             } else {
                 enemyStunTimerContainer.classList.add('hidden');
-            }
-        }
-
-        if (enemyRegenTimerContainer) {
-            if (enemyRegenInterval !== null && enemyRegenInterval > 0) {
-                enemyRegenTimerContainer.classList.remove('hidden');
-                if (enemyRegenTimerEl) enemyRegenTimerEl.textContent = enemyRegenTimer.toFixed(1);
-                if (enemyRegenTimerBar) {
-                    const regenProgress = 1 - (enemyRegenTimer / enemyRegenInterval);
-                    enemyRegenTimerBar.style.width = `${Math.min(100, regenProgress * 100)}%`;
-                }
-            } else {
-                enemyRegenTimerContainer.classList.add('hidden');
             }
         }
 
@@ -243,16 +226,6 @@ class CombatUI {
 
         this.ui.addStatTooltipListeners('.player-side .combat-stats', this.ui.statTooltip);
 
-        const regenTimerContainer = this.ui.combatArea.querySelector('.regen-timer');
-        if (regenTimerContainer) {
-            regenTimerContainer.addEventListener('mouseenter', (e) => {
-                this.ui.showTooltip("The giant is regenerating.", this.ui.statTooltip, e);
-            });
-            regenTimerContainer.addEventListener('mouseleave', () => {
-                this.ui.hideTooltip(this.ui.statTooltip);
-            });
-        }
-
         this.updateCombatTimers(
             player.attackTimer,
             enemy.attackTimer,
@@ -261,8 +234,6 @@ class CombatUI {
             enemy.breathAttackInterval,
             enemy.timedStunTimer,
             enemy.timedStunInterval,
-            enemy.regenerationTimer,
-            enemy.regenerationInterval,
             enemy.formSwitchTimer,
             enemy.formSwitchInterval,
             enemy.currentForm

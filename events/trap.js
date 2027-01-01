@@ -66,7 +66,7 @@ class Trap {
             const toolBonus = hasTools ? `<span class="tool-bonus"> (+20%)</span>` : '';
             const requiresTools = (key === 'challenging' || key === 'deadly');
             const canAttempt = !requiresTools || hasTools;
-            const requirementText = requiresTools && !hasTools ? `<span class="requirement-missing">Requires: Thief's Tools</span>` : '';
+            const requirementText = requiresTools && !hasTools ? `<span class="requirement-missing">Requires: Lockpicks</span>` : '';
             const buttonDisabled = requiresTools && !hasTools ? 'disabled' : '';
 
             return `
@@ -127,7 +127,7 @@ class Trap {
         const requiresTools = (areaKey === 'challenging' || areaKey === 'deadly');
 
         if (requiresTools && !hasTools) {
-            this.game.addLog(`You need Thief's Tools to attempt disarming the ${area.name}.`);
+            this.game.addLog(`You need Lockpicks to attempt disarming the ${area.name}.`);
             console.warn(`Attempted to disarm ${areaKey} trap without tools.`);
             return;
         }

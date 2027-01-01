@@ -1,7 +1,7 @@
 class Player {
     static MAX_LEVEL = 5;
-    /** Extra health from the Feast talent's first food. */
-    static FEAST_BONUS = 2;
+    /** Extra health from food with the Hearty Food talent. */
+    static HEARTY_BONUS = 3;
 
     constructor() {
         this.gold = 0;
@@ -29,7 +29,6 @@ class Player {
         this.tempSpeedReduction = 0;
         this.shrineAttackIncrease = 0;
         this.shrineDefenseIncrease = 0;
-        this.shrineSpeedReduction = 0;
         this.talents = new Set(); // Ids from data/talents.js.
         this.levelUpsToSpend = 0; // Talent points.
         this.healOverTimeEffects = [];
@@ -154,14 +153,8 @@ class Player {
         if (ringIndex !== null && this.inventory[ringIndex]?.stats?.speedReduction) {
             totalSpeedReduction += this.inventory[ringIndex].stats.speedReduction;
         }
-        if (this.shrineSpeedReduction) {
-            totalSpeedReduction += this.shrineSpeedReduction;
-        }
 
-        const enemy = this.fight?.enemy;
-        const finishing = this.hasTalent('finish_them') && enemy?.health > 0 && enemy.health < enemy.maxHealth / 2;
-
-        return Math.max(0.5, (baseSpeed - totalSpeedReduction) * (finishing ? 0.85 : 1));
+        return Math.max(0.5, baseSpeed - totalSpeedReduction);
     }
 
     getDefense() {
@@ -186,7 +179,8 @@ class Player {
             }
         });
 
-        return totalDefense;
+        // The Tough Cookie talent, for a few seconds after eating.
+        return this.fight?.toughSeconds > 0 ? totalDefense * 2 : totalDefense;
     }
 
     // --- Added Getters for Temporary Bonuses ---
@@ -233,15 +227,9 @@ class Player {
     /** The fight going on right now, if any. */
     get fight() { return window.game?.state === 'combat' ? window.game.currentCombat : null; }
 
-    /** Takes health away, unless Last Stand is protecting the hero. Returns how much damage was really done. */
+    /** Takes health away. Returns how much damage was done. */
     loseHealth(amount) {
-        const { fight } = this;
-        if (fight?.safeSeconds > 0) return 0;
         this.health = Math.max(0, this.health - amount);
-        if (this.health <= 0 && fight && !fight.usedLastStand && this.hasTalent('last_stand')) {
-            this.health = 1;
-            fight.lastStand();
-        }
         return amount;
     }
 
@@ -389,26 +377,14 @@ class Player {
         }
 
         if (item.type === 'consumable' && item.healAmount) {
-            let finalHealAmount = item.healAmount;
-            
-            // Relic: Fish heal additional +1 health
-            if (this.hasRelic('relic_fish_heal_bonus') && item.id.includes('fish')) {
-                finalHealAmount += 1;
-            }
-
-            const isFeast = !item.isPotion && this.feastReady;
-            if (isFeast) finalHealAmount += Player.FEAST_BONUS;
+            const finalHealAmount = this.getHealAmount(item);
             if (!item.isPotion) this.fight?.ate();
 
             const healed = this.heal(finalHealAmount);
             if (healed > 0 || finalHealAmount === 0) {
                 this.inventory[index] = null;
                 
-                // Relic: Eating no longer has a delay
-                let delay = item.isPotion ? 0 : 2.0;
-                if ((isFeast || this.hasRelic('relic_no_eat_delay')) && !item.isPotion) {
-                    delay = 0;
-                }
+                let delay = item.isPotion || this.hasTalent('fast_food') ? 0 : 2.0;
                 
                 // Prompt: "Allow the player to eat food (without a delay if the fight hasn't initially started yet)"
                 if (game?.currentCombat && !game.currentCombat.isStarted && !item.isPotion) {
@@ -418,10 +394,7 @@ class Player {
                 return { success: true, message: `You ${item.useAction || 'use'} ${item.name}. Healed ${healed} HP.`, item: item, actionDelay: delay, healedAmount: healed };
             } else {
                 this.inventory[index] = null;
-                let delay = item.isPotion ? 0 : 2.0;
-                if ((isFeast || this.hasRelic('relic_no_eat_delay')) && !item.isPotion) {
-                    delay = 0;
-                }
+                let delay = item.isPotion || this.hasTalent('fast_food') ? 0 : 2.0;
                 if (game?.currentCombat && !game.currentCombat.isStarted && !item.isPotion) {
                     delay = 0;
                 }
@@ -496,22 +469,18 @@ class Player {
 
     hasTalent(id) { return this.talents.has(id); }
 
-    /** The Feast talent: true until something is eaten in this fight. */
-    get feastReady() { return Boolean(this.hasTalent('feast') && this.fight && !this.fight.hasEaten); }
+    /** How much health some food or a potion gives, with everything that adds to it. */
+    getHealAmount({ id, healAmount, isPotion }) {
+        return healAmount
+            + (id.includes('fish') && this.hasRelic('relic_fish_heal_bonus') ? 1 : 0)
+            + (!isPotion && this.hasTalent('hearty_food') ? Player.HEARTY_BONUS : 0);
+    }
 
-    /** How much a potion adds to a stat, including the Strong Brew talent. */
+    /** How much a potion adds to a stat, including the Strong Brew relic. */
     getPotionBoost(item, stat) {
-        const extra = item.isPotion && this.hasTalent('strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
+        const extra = item.isPotion && this.hasRelic('relic_strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
         return Math.round((item.stats[stat] + extra) * 10) / 10;
     }
-
-    /** The Trophy Hunter talent: true if beating this monster gives extra XP. */
-    isTrophy({ isBoss, difficulty }) {
-        return this.hasTalent('trophy_hunter') && !this.isMaxLevel && (Boolean(isBoss) || ['medium', 'hard'].includes(difficulty));
-    }
-
-    /** The Careful Hands talent: true if this tool will survive being used once more. */
-    willSurviveUse(tool) { return Boolean(tool) && !tool.isWorn && this.hasTalent('careful_hands'); }
 
     hasRelic(relicId) {
         return this.relics.some(r => r.id === relicId);

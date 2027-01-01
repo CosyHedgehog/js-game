@@ -7,7 +7,7 @@ const EVENTS_DATA = {
     'rest': {
         weight: 10,
         choiceText: "Rest Site",
-        detailsTemplate: "Rest at the campsite to restore and increase your health.",
+        detailsTemplate: "Sleep to heal a lot, rest to raise your max health and heal a little, or cook your fish so that they heal more.",
         handler: 'RestHandler',
         icon: '🏕️',
         buttonText: 'Rest'
@@ -23,7 +23,7 @@ const EVENTS_DATA = {
     'alchemist': {
         weight: 5,
         choiceText: "Visit Alchemist",
-        detailsTemplate: "Visit the Alchemist to buy powerful temporary combat potions. You will be offered one free potion upon entering!",
+        detailsTemplate: "Visit the Alchemist to buy powerful temporary combat potions. You will be offered one free potion upon entering! You can sell potions here too.",
         handler: 'AlchemistHandler',
         icon: '⚗️',
         buttonText: 'Enter Shop'
@@ -31,7 +31,7 @@ const EVENTS_DATA = {
     'treasure_room': {
         weight: 15,
         choiceText: "Treasure Room",
-        detailsTemplate: "A plain chest with some gold, and a locked one that needs Thief's Tools.",
+        detailsTemplate: "A plain chest with some gold, and a locked one that needs Lockpicks.",
         handler: 'TreasureRoomHandler',
         icon: '🗝️',
         buttonText: 'Enter Room'
@@ -63,7 +63,7 @@ const EVENTS_DATA = {
     'fishing': {
         weight: 10,
         choiceText: "Go Fishing!",
-        detailsTemplate: "Fish in the stream for food. A Fishing Rod catches more, and sometimes a ring.",
+        detailsTemplate: "Fish from the bank for food, or fight the River Troll for his Salmon. A Fishing Rod catches more, and sometimes a ring.",
         handler: 'FishingHandler',
         icon: '🎣',
         buttonText: 'Go Fishing'
@@ -77,19 +77,18 @@ const EVENTS_DATA = {
         buttonText: 'Claim Relic'
     },
     'ancient_shrine': {
-        weight: 2,
+        weight: 5,
         choiceText: "Ancient Shrine",
-        detailsTemplate: "An ancient shrine pulses with power.",
+        detailsTemplate: "Give up health or a good item for a permanent boost, or swap a relic for a random new one.",
         handler: 'ShrineHandler',
         icon: '🗿',
         buttonText: 'Approach Shrine'
     },
     'weapon_merchant': {
         weight: 5,
-        choiceText: "Traveling Merchant",
-        detailsTemplate: "You see a Traveling Arms Dealer offering a selection of weapons.",
+        choiceText: "Weapon Merchant",
+        detailsTemplate: "An arms dealer. At least half of the weapons are sharpened, honed or both. You can sell your old weapons here too.",
         handler: 'WeaponMerchantHandler',
-        needsDiscount: true,
         icon: '🗡️',
         buttonText: 'Visit Merchant'
     }

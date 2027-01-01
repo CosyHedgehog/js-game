@@ -8,7 +8,7 @@ class Alchemist {
         this.game.state = 'alchemist';
         this.game.addLog("You find an Alchemist's shop, filled with mysterious potions.");
         const currentRound = this.game.currentRound;
-        const numPotionsToGenerate = this.game.getRandomInt(3, 5); // Generate 3-5 potions
+        const numPotionsToGenerate = this.game.stockCount(3, 5);
 
         // Define potion pools using arrays from items.js
         const potionPools = {
@@ -23,8 +23,11 @@ class Alchemist {
 
         const availableItems = [];
         const generatedItemIds = new Set(); // To avoid duplicates
+        const kinds = Object.keys(potionPools).filter(tier => tierWeights[tier] > 0).flatMap(tier => potionPools[tier]).length;
 
-        while (availableItems.length < numPotionsToGenerate && generatedItemIds.size < (COMMON_POTIONS.length + UNCOMMON_POTIONS.length + RARE_POTIONS.length)) {
+        while (availableItems.length < numPotionsToGenerate) {
+            // Once there is one of each kind, a big stock starts on seconds.
+            if (generatedItemIds.size >= kinds) generatedItemIds.clear();
             // Use the total weight calculated from the dynamic weights
             const roll = Math.random() * totalWeight;
             let selectedTierName;
@@ -114,8 +117,9 @@ class Alchemist {
             title: 'Alchemist',
             text: 'Take one potion for free. The rest are for sale.',
             place: 'alchemist',
-            lines: { hello: 'Thirsty?', sold: 'Drink up!', free: 'On the house!' },
-            stock: availableItems.map(item => ({ item, price: item.buyPrice, oldPrice: item.isFree ? item.originalPrice : '' }))
+            lines: { hello: 'Thirsty?', sold: 'Drink up!', free: 'On the house!', bought: 'I’ll take it!' },
+            stock: availableItems.map(item => ({ item, price: item.buyPrice, oldPrice: item.isFree ? item.originalPrice : '' })),
+            buys: { wants: (item) => item.isPotion, text: 'Sell potions you don’t need.', empty: 'You have no potions to sell.' }
         });
     }
 

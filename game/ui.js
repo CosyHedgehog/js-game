@@ -42,6 +42,7 @@ class UI {
     renderInventory() {
         this.upgradeUI.refresh();
         this.storeUI.refresh();
+        this.pickUI.refresh();
         this.inventoryUI.render();
         this.panels.renderBagCount(this.game.player.inventory);
         this.itemSheet.refresh();
@@ -58,10 +59,10 @@ class UI {
     updateCombatTimers(playerTimer, enemyTimer, playerDelay = 0,
         enemyBreathTimer, enemyBreathInterval,
         enemyStunTimer, enemyStunInterval,
-        enemyRegenTimer, enemyRegenInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm) { this.combatUI.updateCombatTimers(playerTimer, enemyTimer, playerDelay,
+        enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm) { this.combatUI.updateCombatTimers(playerTimer, enemyTimer, playerDelay,
             enemyBreathTimer, enemyBreathInterval,
             enemyStunTimer, enemyStunInterval,
-            enemyRegenTimer, enemyRegenInterval, enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm); }
+            enemyFormSwitchTimer, enemyFormSwitchInterval, currentForm); }
     updateCombatStats(player, enemy) { this.combatUI.updateCombatStats(player, enemy); }
     updateCombatantHealth(who, current, max, damage = 0, blocked = 0, isHeal = false, fullBlock = false) { this.combatUI.updateCombatantHealth(who, current, max, damage, blocked, isHeal, fullBlock); }
     showCoatHit(soaked) { this.splatUI.render('.enemy-side', `Coat -${soaked}`, 'coat'); this.stage.hit('enemy'); }
@@ -93,8 +94,8 @@ class UI {
         if (!item) return '';
         let desc = item.description || 'No description available.';
         const boost = item.isPotion && Object.keys(item.stats || {}).find(stat => stat.startsWith('temp'));
-        if (boost && this.game.player.hasTalent('strong_brew')) desc += `\nStrong Brew: ${boost === 'tempSpeed' ? '0.1s' : '1'} extra.`;
-        if (item.isWorn) desc += '\nWorn: it will break next time.';
+        if (boost && this.game.player.hasRelic('relic_strong_brew')) desc += `\nStrong Brew: ${boost === 'tempSpeed' ? '0.1s' : '1'} extra.`;
+        if (item.healAmount && !item.isPotion && this.game.player.hasTalent('hearty_food')) desc += `\nHearty Food: ${Player.HEARTY_BONUS} extra.`;
         const levelReq = item.levelRequirement;
 
         if (levelReq !== undefined) {

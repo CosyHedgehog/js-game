@@ -33,7 +33,7 @@ const WOLF_DEN_MONSTER_DATA = {
         health: 25, 
         attack: 5, 
         defense: 0, 
-        speed: 1.2,
+        speed: 1.4,
         goldDrop: [2, 6],
         isMiniBoss: true,
         description: "A swift and agile wolf that attacks much faster when cornered.",

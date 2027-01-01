@@ -11,8 +11,9 @@ class PickUI {
     /**
      * Each option is { name, description, picture, rarity, blocked }. `blocked` says why it can't be picked.
      * With `canLeave` there is also a button to walk away. `scene` is a wide drawing for the top of the screen.
+     * `onBagChange` runs when the hero eats, equips or loses something while this screen is open.
      */
-    render({ title, text, picture: screenPicture, scene = '', options, onPick, canLeave = false }) {
+    render({ title, text, picture: screenPicture, scene = '', options, onPick, canLeave = false, onBagChange = null }) {
         this.ui.clearMainArea();
         const area = document.createElement('div');
         area.id = 'pick-area';
@@ -21,21 +22,39 @@ class PickUI {
             ${screenPicture ? `<div class="screen-picture">${screenPicture}</div>` : ''}
             <h3>${title}</h3>
             <p class="ui-description">${text}</p>
-            <div class="pick-options">${options.map(({ name, description, picture, rarity, blocked }) => `
+            <div class="pick-options"></div>
+            ${canLeave ? '<button type="button" class="leave-button">Leave</button>' : ''}`;
+        Object.assign(this, { area, onPick, onBagChange, drawnKey: this.stateKey() });
+        this.drawOptions(options);
+        area.querySelector('.leave-button')?.addEventListener('click', () => this.ui.game.proceedToNextRound(), { once: true });
+        this.ui.mainContent.appendChild(area);
+    }
+
+    drawOptions(options) {
+        const list = this.area.querySelector('.pick-options');
+        list.innerHTML = options.map(({ name, description, picture, rarity, blocked }) => `
                 <button type="button" class="pick-option ${blocked ? 'is-blocked' : ''}" ${blocked ? 'disabled' : ''}>
                     <span class="pick-picture">${picture}</span>
                     <span class="pick-name">${name}</span>
                     <span class="pick-description">${description}${blocked ? `<span class="pick-blocked">${blocked}</span>` : ''}</span>
                     ${rarity ? `<span class="rarity-tag rarity-${rarity}">${rarity}</span>` : ''}
-                </button>`).join('')}
-            </div>
-            ${canLeave ? '<button type="button" class="leave-button">Leave</button>' : ''}`;
-        const buttons = [...area.querySelectorAll('.pick-option')];
+                </button>`).join('');
+        const buttons = [...list.children];
         buttons.forEach((button, index) => button.addEventListener('click', () => {
             buttons.forEach(other => { other.disabled = true; });
-            onPick(options[index]);
+            this.onPick(options[index]);
         }));
-        area.querySelector('.leave-button')?.addEventListener('click', () => this.ui.game.proceedToNextRound(), { once: true });
-        this.ui.mainContent.appendChild(area);
+    }
+
+    stateKey() {
+        const { inventory, equipment, health } = this.ui.game.player;
+        return JSON.stringify([inventory.map(item => item?.name), equipment, health]);
+    }
+
+    /** Called whenever the bag is redrawn. */
+    refresh() {
+        if (!this.onBagChange || !this.area.isConnected || this.stateKey() === this.drawnKey) return;
+        this.drawnKey = this.stateKey();
+        this.onBagChange();
     }
 }

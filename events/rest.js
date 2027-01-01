@@ -1,12 +1,6 @@
-// Configuration for Rest event values
-const REST_FIRE_MIN_HEAL_PERCENT = 0.70; // 30%
-const REST_FIRE_MAX_HEAL_PERCENT = 0.90; // 70%
-
-const REST_SLEEP_MAX_HP_INCREASE = 3;
-
-const REST_MEDITATE_MAX_HP_INCREASE = 1;
-const REST_MEDITATE_MIN_HEAL_PERCENT = 0.25; // 15%
-const REST_MEDITATE_MAX_HEAL_PERCENT = 0.50; // 30%
+/** What the camp gives. Resting also heals as much as it adds to max health, and sleeping heals this share of max health. */
+const REST_MAX_HEALTH = 3;
+const SLEEP_HEAL_SHARE = 0.7;
 
 /** A night camp. The hero sits by the fire, and what they choose plays out there. */
 class Rest {
@@ -16,10 +10,9 @@ class Rest {
     }
 
     handle() {
-        const max = this.game.player.getMaxHealth();
-        const range = (from, to) => `${Math.floor(max * from)}–${Math.ceil(max * to)}`;
         this.game.state = 'rest';
         this.game.addLog("The warmth of the fire is inviting. What will you do?");
+        const fishCount = this.rawFish.length;
         this.ui.renderPick({
             title: 'Camp',
             text: 'The fire is warm. What will you do?',
@@ -27,40 +20,79 @@ class Rest {
             options: [
                 {
                     name: 'Rest',
-                    description: `Heal ${range(REST_FIRE_MIN_HEAL_PERCENT, REST_FIRE_MAX_HEAL_PERCENT)} health`,
-                    picture: Icons.stat('health'),
-                    run: () => this.recover('rest', 'Rested!', 0, REST_FIRE_MIN_HEAL_PERCENT, REST_FIRE_MAX_HEAL_PERCENT)
-                },
-                {
-                    name: 'Meditate',
-                    description: `Heal ${range(REST_MEDITATE_MIN_HEAL_PERCENT, REST_MEDITATE_MAX_HEAL_PERCENT)} health and gain +${REST_MEDITATE_MAX_HP_INCREASE} max health`,
-                    picture: Icons.stat('special'),
-                    run: () => this.recover('meditate', 'Calm and focused!', REST_MEDITATE_MAX_HP_INCREASE, REST_MEDITATE_MIN_HEAL_PERCENT, REST_MEDITATE_MAX_HEAL_PERCENT)
+                    description: `+${REST_MAX_HEALTH} max health and heal ${REST_MAX_HEALTH + this.bonusHeal}`,
+                    picture: Icons.event('warm_hands'),
+                    run: () => this.recover('rest', 'Feeling stronger!', { maxHealth: REST_MAX_HEALTH, heal: REST_MAX_HEALTH })
                 },
                 {
                     name: 'Sleep',
-                    description: `Gain +${REST_SLEEP_MAX_HP_INCREASE} max health`,
+                    description: `Heal ${this.sleepHeal + this.bonusHeal}`,
                     picture: Icons.event('rest'),
-                    run: () => this.recover('sleep', 'Well rested!', REST_SLEEP_MAX_HP_INCREASE, 0, 0)
+                    run: () => this.recover('sleep', 'Well rested!', { heal: this.sleepHeal })
+                },
+                {
+                    name: 'Cook',
+                    description: fishCount === 1 ? `Your fish heals ${COOKING_BONUS} more` : `Your ${fishCount || ''} fish heal ${COOKING_BONUS} more each`,
+                    picture: Icons.event('cook'),
+                    blocked: !fishCount && 'No fish to cook',
+                    run: () => this.cook()
                 }
             ],
             onPick: ({ run }) => run()
         });
     }
 
-    /** Raises max health first, then heals a random share of it. `choice` picks what the scene shows. */
-    recover(choice, title, extraMaxHealth, minHeal, maxHeal) {
+    get sleepHeal() { return Math.round(this.game.player.getMaxHealth() * SLEEP_HEAL_SHARE); }
+
+    /** What the Comfy Pillow relic adds to either choice. */
+    get bonusHeal() { return this.game.player.hasRelic('relic_rest_bonus') ? 1 : 0; }
+
+    /** Gives what was chosen. `choice` picks what the scene shows. */
+    recover(choice, title, { maxHealth = 0, heal = 0 }) {
         const { player } = this.game;
         const before = { health: player.health, max: player.getMaxHealth() };
-        player.maxHealth += extraMaxHealth;
-        if (maxHeal > 0) player.heal(Math.floor(player.getMaxHealth() * (minHeal + Math.random() * (maxHeal - minHeal))));
-        if (player.hasRelic('relic_rest_bonus')) player.heal(1);
+        player.maxHealth += maxHealth;
+        player.heal(heal + this.bonusHeal);
 
         const changes = [['Health', before.health, player.health], ['Max health', before.max, player.getMaxHealth()]].filter(([, from, to]) => from !== to);
         this.game.addLog(`${title} ${changes.map(([label, from, to]) => `${label} ${from} → ${to}`).join(', ')}`);
         document.querySelector('.camp-scene').classList.add(`is-${choice}`);
         this.ui.renderAll();
         this.ui.resultUI.showOnPick({ title, text: changes.length ? '' : 'You were already at full health.', changes, showMs: choice === 'sleep' ? 3400 : 2700 });
+    }
+
+    get rawFish() { return this.game.player.inventory.filter(item => item?.cooksInto); }
+
+    /** Every raw fish turns into its cooked version, in the same place in the bag. */
+    cook() {
+        const { player } = this.game;
+        const fish = this.rawFish;
+        // The last one may have been eaten from the bag while the choices were up.
+        if (!fish.length) return this.handle();
+
+        const kinds = fish.filter(({ id }, i) => fish.findIndex(other => other.id === id) === i).sort((a, b) => a.healAmount - b.healAmount);
+        const changes = kinds.map(raw => [`${raw.name} heals`, player.getHealAmount(raw), player.getHealAmount(ITEMS[raw.cooksInto])]);
+        // Drawn now, so that it shows the fish that are really in the bag.
+        document.querySelector('.camp-skewer').innerHTML = this.drawSkewer(fish);
+        player.inventory.forEach((item, i) => { if (item?.cooksInto) player.inventory[i] = this.game.createItem(item.cooksInto); });
+
+        const text = `You cooked ${fish.length} fish.`;
+        this.game.addLog(text);
+        document.querySelector('.camp-scene').classList.add('is-cook');
+        this.ui.renderAll();
+        this.ui.resultUI.showOnPick({ title: 'Smells delicious!', text, changes, showMs: 3600 });
+    }
+
+    /** Up to three of the fish on a stick that runs through the hero's hands (see HeroArt.holdingArms). Each one is drawn raw, with its cooked version on top. */
+    drawSkewer(fish) {
+        const { line } = IconPen;
+        const shown = fish.slice(0, 3);
+        const picture = (id, name) => `<g class="${name}" transform="translate(-24 -24)">${window.itemSprites[id].replace('<svg ', '<svg width="48" height="48" overflow="visible" ')}</g>`;
+        const stick = 'M30-54L200-111';
+        return line(stick, '#140f1c', 9) + line(stick, '#b97d47', 4.5) + shown.map(({ id, cooksInto }, i) => {
+            const x = 154 + (i - (shown.length - 1) / 2) * 42;
+            return `<g transform="translate(${x} ${-62 - (x - 54) * 0.335}) rotate(-19)"><g class="camp-turn">${picture(id, 'camp-raw')}${picture(cooksInto, 'camp-cooked')}</g></g>`;
+        }).join('');
     }
 
     drawScene() {
@@ -89,16 +121,22 @@ class Rest {
 
         const leg = (d, colour) => line(d, INK, 20) + line(d, colour, 14.5);
         const boot = (x, y, colour = BOOT) => `<path class="o" d="M${x - 9} ${y - 7}H${x + 7}Q${x + 20} ${y - 3} ${x + 19} ${y + 5}H${x - 9}Z" fill="${colour}"/>`;
+        const arms = HeroArt.reachingArms(gear), holding = HeroArt.holdingArms(gear);
         const sitter = `
+            <g class="camp-reach is-far">${arms.far}</g><g class="camp-hold">${holding.far}</g>
             <clipPath id="camp-sitting"><path d="M-90-200H90V-40H-25V-13H-90Z"/></clipPath>
             <g clip-path="url(#camp-sitting)">${HeroArt.draw(gear)}</g>
             <g class="camp-legs">${leg('M-8-38L32-37L35-20', legs.dark)}${boot(35, -15)}${leg('M-12-37L22-35L24-19', legs.main)}${boot(24, -13)}</g>
-            <g class="camp-legs is-crossed">${leg('M-10-38L30-33L4-24', legs.dark)}${leg('M8-38L-28-32L2-23', legs.main)}${boot(8, -22)}</g>`;
+            <g class="camp-reach">${arms.near}</g>
+            <g class="camp-hold"><g class="camp-skewer"></g>${holding.near}</g>`;
 
         const hearts = [[-26, 0], [4, 0.35], [26, 0.7], [-10, 1.05], [16, 1.4]].map(([x, delay]) =>
             `<g class="camp-heart" style="animation-delay:${delay}s"><path d="${symbols.heart}" transform="translate(${x} 78) scale(1.100)" fill="#ee5a62" stroke="${INK}" stroke-width="1.500"/></g>`).join('');
-        const rings = [0, 0.7, 1.4].map(delay => `<ellipse class="camp-ring" style="animation-delay:${delay}s" cy="112" rx="52" ry="52" fill="none" stroke="#ffe9a8" stroke-width="2.500"/>`).join('');
-        const orbit = [0, 60, 120, 180, 240, 300].map(turn => `<path d="${symbols.star}" transform="rotate(${turn}) translate(0 -58) scale(.55)" fill="#ffd65a"/>`).join('');
+        // Warmth drifting from the fire to the hero's hands
+        const warmth = [[0, 0], [-15, 0.5], [13, 1]].map(([y, delay]) =>
+            `<g class="camp-warmth" style="animation-delay:${0.5 + delay}s">${line(`M232 ${118 + y}q-4-4-8 0t-8 0`, '#ffc46b', 3)}</g>`).join('');
+        const steam = [[252, 0], [266, 0.35], [280, 0.7]].map(([x, delay]) =>
+            `<g class="camp-steam" style="animation-delay:${1.7 + delay}s">${line(`M${x} 88q-6-5 0-10t0-10`, '#f4ecd8', 3)}</g>`).join('');
         const snores = [0, 0.6, 1.2].map((delay, i) => `<g class="camp-snore" style="animation-delay:${1.2 + delay}s">${
             [[INK, 7], ['#f4ecd8', 3]].map(([colour, width]) => line(`M${84 + i * 5} 62h${9 + i * 2}l-${9 + i * 2} ${11 + i * 2}h${9 + i * 2}`, colour, width)).join('')}</g>`).join('');
 
@@ -124,9 +162,9 @@ class Rest {
                     <g class="camp-sitter"><g class="camp-breathe"><g transform="scale(.62)">${sitter}</g></g></g>
                 </g>
                 <g class="camp-walker" stroke="none"><g transform="translate(0 168) scale(-.62 .62)">${HeroArt.draw(gear)}</g></g>
+                ${warmth}${steam}
                 <g transform="translate(172 0)" stroke="none">
                     <g class="camp-hearts">${hearts}</g>
-                    <g class="camp-focus">${rings}<g transform="translate(0 102)"><g class="camp-orbit">${orbit}</g></g></g>
                 </g>
                 <g class="camp-snores">${snores}</g>
             </g></svg>`;

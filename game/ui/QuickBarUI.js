@@ -102,15 +102,14 @@ class QuickBarUI {
     /** Eating holds up the hero's next attack. Potions don't, and nor does eating before the fight starts. */
     getWait(kind) {
         const { player, currentCombat } = this.ui.game;
-        if (kind.isPotion || player.feastReady || player.hasRelic('relic_no_eat_delay') || !currentCombat?.isStarted) return '';
+        if (kind.isPotion || player.hasTalent('fast_food') || !currentCombat?.isStarted) return '';
         return '2s delay';
     }
 
     getEffect(kind) {
-        const { id, healAmount, healOverTime, isPotion, stats = {} } = kind;
+        const { healAmount, healOverTime, stats = {} } = kind;
         const { player } = this.ui.game;
-        const bonus = id.includes('fish') && player.hasRelic('relic_fish_heal_bonus') ? 1 : 0;
-        if (healAmount) return `+${healAmount + bonus + (!isPotion && player.feastReady ? Player.FEAST_BONUS : 0)} ${Icons.stat('health')}`;
+        if (healAmount) return `+${player.getHealAmount(kind)} ${Icons.stat('health')}`;
         if (healOverTime) return `+${healOverTime.heal * healOverTime.duration / healOverTime.interval} ${Icons.stat('health')}`;
         if (stats.tempAttack) return `+${player.getPotionBoost(kind, 'tempAttack')} ${Icons.stat('attack')}`;
         if (stats.tempDefense) return `+${player.getPotionBoost(kind, 'tempDefense')} ${Icons.stat('defense')}`;

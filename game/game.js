@@ -33,15 +33,6 @@ class Game {
         // this.trap = new Trap(this, this.ui); // Removed old Trap instance
         this.weaponMerchant = new WeaponMerchant(this, this.ui);
 
-        this.weightedDiscounts = [
-            { percent: 30, weight: 2 },
-            { percent: 35, weight: 3 },
-            { percent: 40, weight: 4 },
-            { percent: 45, weight: 3 },
-            { percent: 50, weight: 2 },
-        ];
-        this.totalDiscountWeight = this.weightedDiscounts.reduce((sum, d) => sum + d.weight, 0);
-
         this.globalTickIntervalId = null;
         this.globalTickRate = 500; // Tick every 500ms
         this.lastGlobalTickTime = Date.now();
@@ -75,7 +66,7 @@ class Game {
     }
 
     normalMode() {
-        this.player.addItem(this.createItem('wooden_sword'));
+        this.player.addItem(this.createItem('wooden_dagger'));
         this.player.addItem(this.createItem('bread'));
         this.player.addItem(this.createItem('bread'));
         this.player.addItem(this.createItem('wooden_shield'));
@@ -373,8 +364,6 @@ class Game {
         const stepsTaken = this.currentRound - tier.startRound;
         if (this.map?.areaId !== this.currentArea) {
             this.map = new AreaMap(this.currentArea, stepsTaken);
-            this.map.places.filter(place => EVENTS_DATA[place.type]?.needsDiscount)
-                .forEach(place => { place.discountPercent = this.getRandomMerchantDiscount(); });
         }
         this.map.route.length = Math.min(this.map.route.length, stepsTaken); // Undoes a move whose event was never finished.
         this.state = 'choosing';
@@ -388,7 +377,7 @@ class Game {
         this.ui.roundAreaElement?.classList.remove('round-miniboss', 'round-finalboss');
         this.ui.panels.close();
         this.ui.clearMainArea();
-        this.startEncounter({ type: place === this.map.boss ? 'monster' : place.type, monsterId: place.monsterId, discountPercent: place.discountPercent });
+        this.startEncounter({ type: place === this.map.boss ? 'monster' : place.type, monsterId: place.monsterId });
     }
 
     startEncounter(encounter) {
@@ -432,13 +421,7 @@ class Game {
                 }
             } else if (handler && typeof handler.handle === 'function') {
                 // It's likely an instance with a handle method (e.g., this.shop, this.alchemist, this.trap, this.weaponMerchant)
-                 if (handlerId === 'WeaponMerchantHandler') {
-                     // WeaponMerchant needs the full encounter object for discount
-                     handler.handle(encounter);
-                 } else {
-                    // Other instances just need handle called
-                    handler.handle();
-                 }
+                handler.handle();
             } else {
                 // Handler exists in registry but doesn't fit expected patterns
                 this.addLog(`Invalid handler registered for ID: ${handlerId}`);
@@ -472,8 +455,6 @@ class Game {
                     this.currentCombat.enemy.breathAttackInterval,
                     this.currentCombat.enemy.timedStunTimer,
                     this.currentCombat.enemy.timedStunInterval,
-                    this.currentCombat.enemy.regenerationTimer,
-                    this.currentCombat.enemy.regenerationInterval,
                     this.currentCombat.enemy.formSwitchTimer,
                     this.currentCombat.enemy.formSwitchInterval,
                     this.currentCombat.enemy.currentForm
@@ -550,21 +531,19 @@ class Game {
         }
     }
 
-    /** Uses up a tool. Returns true if it broke, which is always unless the Careful Hands talent saves it. */
+    /** Uses up a tool. */
     breakTool(id) {
         const index = this.player.inventory.findIndex(item => item?.id === id);
         const tool = this.player.inventory[index];
-        if (!tool) return false;
-        if (this.player.willSurviveUse(tool)) {
-            tool.isWorn = true;
-            this.addLog(`<span style="color: #ecc26a; font-weight: bold;">Careful Hands!</span> Your ${tool.name} will last for one more use.`);
-            this.ui.renderInventory();
-            return false;
-        }
+        if (!tool) return;
         this.player.removeItem(index);
         this.addLog(`Your ${tool.name} broke.`);
         this.ui.renderInventory();
-        return true;
+    }
+
+    /** How many things a shop has for sale: twice as many with the Big Spender talent. */
+    stockCount(min, max) {
+        return this.getRandomInt(min, max) * (this.player.hasTalent('big_spender') ? 2 : 1);
     }
 
     handleDestroyItem(inventoryIndex) {
@@ -586,13 +565,13 @@ class Game {
         }
     }
 
-    /** Shops pay half of what an item is worth. Kept below the merchant's best discount, so reselling never makes a profit. */
+    /** Shops pay half of what an item is worth. Less than any shop charges, so reselling never makes a profit. */
     sellPriceOf(item) {
         return Math.ceil((item.value || 0) / 2);
     }
 
     handleSellItem(inventoryIndex) {
-        if (this.state !== 'shop') return;
+        if (!['shop', 'weapon_merchant', 'alchemist'].includes(this.state)) return;
 
         const item = this.player.inventory[inventoryIndex];
         if (!item) return;
@@ -774,17 +753,6 @@ class Game {
         this.pendingAreaTransitionName = null;
         this.pendingNewAreaId = null;
         this.continueJourney();
-    }
-
-    getRandomMerchantDiscount() {
-        let randomWeight = Math.random() * this.totalDiscountWeight;
-        for (const discountInfo of this.weightedDiscounts) {
-            randomWeight -= discountInfo.weight;
-            if (randomWeight <= 0) {
-                return discountInfo.percent;
-            }
-        }
-        return 10; // Fallback just in case
     }
 
     gameTick() {
