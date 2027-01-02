@@ -28,6 +28,8 @@ class ResultUI {
     /** Shows the result on the pick screen itself, for events whose drawing at the top acts out the choice. */
     showOnPick({ title, text = '', changes = [], showMs = ResultUI.SHOW_MS, onDone = () => this.ui.game.proceedToNextRound() }) {
         const area = document.getElementById('pick-area');
+        // Keeps the drawing where it is while the rest gets shorter.
+        area.style.minHeight = `${area.offsetHeight}px`;
         area.classList.add('is-settled');
         area.querySelector('h3').textContent = title;
         area.querySelector('.ui-description').outerHTML = `<div class="pick-result" role="status">${text ? `<p class="result-text">${text}</p>` : ''}${ResultUI.changeLines(changes)}</div>`;

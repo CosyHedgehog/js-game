@@ -1,4 +1,7 @@
 class Alchemist {
+    /** How often one of the potions on sale is an Elixir of Insight. */
+    static ELIXIR_CHANCE = 1 / 3;
+
     constructor(game, ui) {
         this.game = game;
         this.ui = ui;
@@ -8,7 +11,8 @@ class Alchemist {
         this.game.state = 'alchemist';
         this.game.addLog("You find an Alchemist's shop, filled with mysterious potions.");
         const currentRound = this.game.currentRound;
-        const numPotionsToGenerate = this.game.stockCount(3, 5);
+        const hasElixir = !this.game.player.isMaxLevel && Math.random() < Alchemist.ELIXIR_CHANCE;
+        const numPotionsToGenerate = this.game.stockCount(4, 6) - (hasElixir ? 1 : 0);
 
         // Define potion pools using arrays from items.js
         const potionPools = {
@@ -111,6 +115,13 @@ class Alchemist {
              this.game.addLog("The alchemist seems to be out of stock today.");
          }
         // --- End Free Item Logic ---
+
+        // The elixir takes the place of one potion. It is never the free one.
+        if (hasElixir) {
+            const elixir = this.game.createItem('elixir_of_insight');
+            elixir.buyPrice = elixir.price;
+            availableItems.splice(this.game.getRandomInt(0, availableItems.length), 0, elixir);
+        }
 
 
         this.ui.renderStore({

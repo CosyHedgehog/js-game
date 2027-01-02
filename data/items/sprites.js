@@ -31,6 +31,7 @@ const IconPen = {
         bolt: 'M2.500-8.500L-5.500 1.500H-0.500L-2.500 8.500L5.500-1.500H0.500Z',
         sword: 'M-2 3V-5.500L0-8.500L2-5.500V3H5V5.500H1.500V8.500H-1.500V5.500H-5V3Z',
         plus: 'M-2.200-6.500H2.200V-2.200H6.500V2.200H2.200V6.500H-2.200V2.200H-6.500V-2.200H-2.200Z',
+        rock: 'M-7 5.500L-7.500-1.500L-2.500-7L4.500-6L7.500 0L5 6Z',
         star: 'M0-8L2.300-2.800L8-2.300L3.700 1.500L5 7L0 4L-5 7L-3.700 1.500L-8-2.300L-2.300-2.800Z'
     },
     symbol: (name, x, y, scale, fill) =>
@@ -55,6 +56,10 @@ window.itemSprites = (() => {
         shape('M21 14H27V49H21Z', GRIP) + line('M21.500 40L26.500 37M21.500 45L26.500 42', '#b08055', 1.500) +
         shape('M7 3H41V19H7Z', m.main) + flat('M8.200 13H39.800V17.800H8.200Z', m.dark) + flat('M8.200 4.200H39.800V7H8.200Z', m.light) +
         shape('M19 3H29V19H19Z', m.trim), 0.95);
+
+    const spear = (m) => tilt(
+        shape('M21.800 14H26.200V51H21.800Z', GRIP) + shape('M24-4Q32 5 30 12L26.500 17H21.500L18 12Q16 5 24-4Z', m.main) + flat('M24-1Q30.500 6 28.800 11.500L26 15.800H24Z', m.dark) +
+        shape('M20 16H28V21H20Z', m.trim) + line('M22.300 33L25.700 31M22.300 37L25.700 35', '#b08055', 1.500), 1.12);
 
     /* ---------- Armour ---------- */
 
@@ -102,6 +107,13 @@ window.itemSprites = (() => {
         CORK + shape('M19 8H29V14L43 35Q46 45 37 45H11Q2 45 5 35L19 14Z', '#dfe9f5') +
         flat('M12.500 26.500Q18 23.500 24 26.500T35.500 26.500L41.300 35.500Q43.500 43.200 37 43.200H11Q4.500 43.200 6.700 35.500Z', colour) +
         shape('M17 9H31V14H17Z', BRASS) + symbol(mark, 24, 34.500, 1.100, light);
+    /** A round bottle for throwing, tied with a cord. */
+    const flask = (colour, shade, mark) =>
+        CORK + shape('M19 8H29V16H19Z', '#dfe9f5') + `<circle cx="24" cy="29.500" r="15.500" fill="#dfe9f5"/>` +
+        flat('M10.500 26Q17 22.500 24 26T37.500 26Q40 43.700 24 43.700Q8 43.700 10.500 26Z', colour) + flat('M12 35Q18 41 24 40.500T36 35Q33 43.700 24 43.700Q15 43.700 12 35Z', shade) +
+        line('M18.500 14H29.500', '#b97d47', 4) + line('M13 23Q15 18.500 19 17.500', '#ffffff', 2.500) + mark;
+    const SKULL = flat('M24 25.500Q32 25.500 32 32Q32 35.500 29 36.500V40H19V36.500Q16 35.500 16 32Q16 25.500 24 25.500Z', '#f6e9ff') + flat('M18.500 32A2.300 2.300 0 1 0 23.100 32A2.300 2.300 0 1 0 18.500 32ZM24.900 32A2.300 2.300 0 1 0 29.500 32A2.300 2.300 0 1 0 24.900 32Z', '#4a1f63');
+    const FLAKE = line('M24 25V40M17.500 28.800L30.500 36.300M30.500 28.800L17.500 36.300', '#ffffff', 2.800);
     const POTION = {
         health: ['#7cc04b', '#f4ffe0', 'heart'], attack: ['#d8434b', '#ffe3dc', 'sword'], defense: ['#3f86c9', '#e2f3ff', 'shield'],
         speed: ['#e3b92e', '#4a3205', 'bolt'], restoration: ['#258a68', '#d8fff0', 'plus']
@@ -141,6 +153,9 @@ window.itemSprites = (() => {
             `<g transform="rotate(32 24 18)">${shape('M21.500 18H26.500V46H19Q18 41 21.500 40Z', '#c9d2df')}</g>` +
             `<g transform="rotate(-32 24 18)">${shape('M21.500 18H26.500V46H21.500V43H17V39H21.500V36H18V32H21.500Z', BRASS)}</g>` +
             shape('M21.500 18H26.500V37L30 41L26 46L21.500 41Z', '#8790a0'),
+        frying_pan: line('M29 21L44 8', '#140f1c', 9.500) + line('M29 21L44 8', '#8790a0', 4.500) + line('M36 15L44 8', GRIP, 4.500) +
+            shape('M2 26Q3 42 12 43H26Q35 42 36 26Z', '#8790a0') + flat('M4 33Q19 43 34 33Q32 41.700 26 41.700H12Q6 41.700 4 33Z', '#626b7b') +
+            `<ellipse cx="19" cy="26" rx="17" ry="9" fill="#b0b8c6"/><ellipse cx="19" cy="26.500" rx="13" ry="6" fill="#3a4150" stroke="none"/>` + line('M10 25.500Q13 22.500 18 22.300', '#626b7b', 2),
         ring_of_strength: ring(SILVER, '#d8434b', 'sword'),
         ring_of_vitality: ring(SILVER, '#4fa65a', 'heart'),
         ring_of_protection: ring(SILVER, '#3f86c9', 'shield'),
@@ -151,6 +166,12 @@ window.itemSprites = (() => {
         ring_of_ferocity: ring(BRASS, '#a3408f', 'heart')
     };
 
+    drawings.poison_flask = flask('#9a55c4', '#7a3aa3', SKULL);
+    drawings.fire_flask = flask('#ef7a2d', '#c94f1c', flat('M24 23Q32 28 31 35Q30 41.500 24 41.500Q17 41.500 17 35Q17 31 20.500 29Q20.500 32 22.500 32.500Q21.500 27 24 23Z', '#ffe27a') + flat('M24.500 32Q27.500 35 27 37.500Q26.500 40 24 40Q21.500 40 21.500 37.500Q21.500 35 24.500 32Z', '#ffffff'));
+    drawings.stoneskin_potion = small('#8d97a3', '#eef2f7', 'rock');
+    drawings.elixir_of_insight = CORK + shape('M19 8H29V15H19Z', '#dfe9f5') + shape('M24 12L41 27L32 45H16L7 27Z', '#dfe9f5') +
+        flat('M11 27H37L30.500 42.500H17.500Z', '#f0b429') + flat('M30 27H37L30.500 42.500H24Z', '#cf8a1d') + line('M13.500 24L20 18', '#ffffff', 2.500) + symbol('star', 24, 33.500, 0.950, '#fff6cf');
+    drawings.frost_flask = flask('#5fbfe6', '#3c94c2', FLAKE);
     for (const [name, look] of Object.entries(POTION)) {
         drawings[`${name}_potion`] = small(...look);
         drawings[`greater_${name}_potion`] = great(...look);
@@ -158,7 +179,7 @@ window.itemSprites = (() => {
     for (const material of ['wooden', 'iron', 'steel']) {
         const m = MATERIAL[material];
         Object.assign(drawings, {
-            [`${material}_dagger`]: dagger(m), [`${material}_sword`]: sword(m), [`${material}_hammer`]: hammer(m), [`${material}_shield`]: shields[material](m)
+            [`${material}_dagger`]: dagger(m), [`${material}_sword`]: sword(m), [`${material}_spear`]: spear(m), [`${material}_hammer`]: hammer(m), [`${material}_shield`]: shields[material](m)
         });
     }
     for (const material of ['leather', 'iron', 'steel']) {

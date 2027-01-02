@@ -1,4 +1,10 @@
 class Shop {
+    /** How many pieces of gear are on the counter, and how many tools are on a shelf behind it. */
+    static GEAR = [4, 6];
+    static TOOLS = 2;
+    /** What food costs. It is dear on purpose, with one of each per shop: food should mostly come from elsewhere. */
+    static FOOD = { bread: 5, cooked_meat: 12 };
+
     constructor(game, ui) {
         this.game = game;
         this.ui = ui;
@@ -12,7 +18,11 @@ class Shop {
             text: 'Have a look around.',
             place: 'shop',
             lines: { hello: 'Welcome!', sold: 'Thank you!', free: 'It’s yours!', bought: 'I’ll take it!' },
-            stock: this.generateShopItems().map(item => ({ item, price: item.buyPrice })),
+            stock: [
+                ...this.generateShopItems().map(item => ({ item, price: item.buyPrice, group: 'Gear' })),
+                ...this.generateTools().map(item => ({ item, price: item.buyPrice, group: 'Tools', shelf: 'right' })),
+                ...this.generateFood().map(item => ({ item, price: item.buyPrice, group: 'Food', shelf: 'left' }))
+            ],
             buys: { wants: () => true, text: 'Sell anything you don’t need.', empty: 'Your bag is empty.' }
         });
     }
@@ -21,14 +31,11 @@ class Shop {
         const items = [];
         const currentRound = this.game.currentRound; // Get current round
 
-        // A rod lasts for good, so a second one is no use.
-        const tools = COMMON_TOOLS.filter(id => id !== 'fishing_rod' || !this.game.player.hasItem(id));
-
         // Define item pools (as before)
         const itemPools = {
-            early: [...COMMON_ITEMS, ...tools],
-            mid: [...UNCOMMON_ITEMS, ...tools],
-            late: [...RARE_ITEMS, ...tools]
+            early: COMMON_ITEMS,
+            mid: UNCOMMON_ITEMS,
+            late: RARE_ITEMS
         };
 
         // Get weights based on the current round
@@ -38,7 +45,7 @@ class Shop {
         const availableItems = new Set();
         // Each thing is only on sale once, so there can't be more than the shop knows of at this point in the run.
         const choices = new Set(Object.keys(itemPools).filter(tier => tierWeights[tier] > 0).flatMap(tier => itemPools[tier]));
-        const numItems = Math.min(this.game.stockCount(3, 8), choices.size);
+        const numItems = Math.min(this.game.stockCount(...Shop.GEAR), choices.size);
 
         while (availableItems.size < numItems) {
             // Use the total weight calculated from the dynamic weights
@@ -80,14 +87,7 @@ class Shop {
         for (const itemId of availableItems) {
              const itemData = this.game.createItem(itemId);
              if (itemData) {
-                 const baseValue = itemData.value || 0;
-                 itemData.buyPrice = Math.ceil(baseValue * 1.3 + this.game.getRandomInt(0, Math.floor(baseValue * 0.2)));
-                 
-                 // Relic: Shops are 20% cheaper
-                 if (this.game.player.hasRelic('relic_shop_discount')) {
-                     itemData.buyPrice = Math.floor(itemData.buyPrice * 0.8);
-                 }
-                 
+                 itemData.buyPrice = this.priceOf(itemData);
                  items.push(itemData);
              } else {
                   console.warn(`Failed to create item instance for ID: ${itemId}`);
@@ -95,6 +95,34 @@ class Shop {
         }
 
         return items;
+    }
+
+    /** Every shop has the same number of tools, picked at random. */
+    generateTools() {
+        // A rod and a pan last for good, so a second one is no use.
+        const left = COMMON_TOOLS.filter(id => !['fishing_rod', 'frying_pan'].includes(id) || !this.game.player.hasItem(id));
+        return PickUI.sample(left, Shop.TOOLS).map(id => {
+            const item = this.game.createItem(id);
+            item.buyPrice = this.priceOf(item);
+            return item;
+        });
+    }
+
+    generateFood() {
+        return Object.entries(Shop.FOOD).map(([id, price]) => {
+            const item = this.game.createItem(id);
+            item.buyPrice = this.discounted(price);
+            return item;
+        });
+    }
+
+    priceOf({ value = 0 }) {
+        return this.discounted(Math.ceil(value * 1.3 + this.game.getRandomInt(0, Math.floor(value * 0.2))));
+    }
+
+    discounted(price) {
+        // Relic: Shops are 20% cheaper
+        return this.game.player.hasRelic('relic_shop_discount') ? Math.floor(price * 0.8) : price;
     }
 
     // Helper function to get weights based on round ranges (increments of 5)

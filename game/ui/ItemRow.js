@@ -23,6 +23,7 @@ const ItemRow = {
         if (item.type === 'relic') return `Relic · ${item.description}`;
         if (!['weapon', 'armor', 'ring'].includes(item.type)) {
             // The first line of a description only sets the mood.
+            if (item.xp && player.xpToLevel && !player.isMaxLevel) return `Gives ${item.xp} XP. You need ${player.xpToLevel(player.level + 1)} for level ${player.level + 1}.`;
             return item.description.split('\n').slice(1).filter(line => line !== 'No combat delay.').join(' ').replace('Removed after combat.', 'Lasts one fight.');
         }
         const { attack, defense, maxHealth, speedBonus } = item.stats || {};
@@ -33,7 +34,7 @@ const ItemRow = {
             speedBonus && `${speedBonus}s faster`,
             item.speed && `${item.speed.toFixed(1)}s speed`,
             item.hands === 2 && 'two-handed',
-            item.levelRequirement > player.level && `<span class="too-high">needs level ${item.levelRequirement}</span>`
+            item.levelRequirement > player.level && `<span class="too-high">needs level ${item.levelRequirement} (${player.xpToLevel(item.levelRequirement)} XP to go)</span>`
         ];
         return facts.filter(Boolean).join(' · ');
     }

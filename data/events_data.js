@@ -7,7 +7,7 @@ const EVENTS_DATA = {
     'rest': {
         weight: 10,
         choiceText: "Rest Site",
-        detailsTemplate: "Sleep to heal a lot, rest to raise your max health and heal a little, or cook your fish so that they heal more.",
+        detailsTemplate: "Sleep to heal a lot, rest to raise your max health and heal a little, or cook up to 3 fish so that they heal more.",
         handler: 'RestHandler',
         icon: '🏕️',
         buttonText: 'Rest'

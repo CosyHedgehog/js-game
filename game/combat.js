@@ -184,6 +184,14 @@ class Combat {
             }
         }
         this.enemy.attackTimer = countDown(this.enemy.attackTimer);
+        this.tickPoison(scaledTimeScale);
+        if (this.isOver) return;
+        const wornOff = this.player.tickBoosts(scaledTimeScale);
+        if (wornOff.length) {
+            wornOff.forEach(({ item }) => this.game.addLog(`Your ${item.name} wears off.`));
+            this.ui.updatePlayerStats();
+            this.ui.renderInventory(); // The next one can be drunk now.
+        }
         if (this.enemy.breathAttackTimer !== null) {
             this.enemy.breathAttackTimer = Math.max(0, this.enemy.breathAttackTimer - scaledTimeScale);
         }
@@ -388,7 +396,7 @@ class Combat {
             this.enemyAttack();
             enemyActed = true;
             this.ui.stage.landed('enemy');
-            this.enemy.attackTimer = this.enemy.currentSpeed;
+            this.enemy.attackTimer = this.enemySpeed;
         }
     }
 
@@ -404,6 +412,39 @@ class Combat {
         if (!this.player.hasTalent('tough_cookie')) return;
         this.toughSeconds = 4;
         this.showTalent('tough_cookie', '.player-side', 'Your defense is doubled for 4 seconds.');
+    }
+
+    /** Seconds between the enemy's attacks, with any frost on it. */
+    get enemySpeed() { return this.enemy.currentSpeed + this.player.boostOf('frost'); }
+
+    /** A Poison Flask hurts the enemy again and again, whatever its defense. */
+    tickPoison(seconds) {
+        const poison = this.player.boosts.find(({ stat }) => stat === 'poison');
+        if (!poison) return;
+        poison.nextHitIn -= seconds;
+        if (poison.nextHitIn > 0.0001) return;
+        poison.nextHitIn += POISON_SECONDS;
+        this.hurtWithFlask(poison.amount, 'poison');
+    }
+
+    /** A Fire Flask does its damage when it lands. */
+    burstFlask(damage) {
+        setTimeout(() => {
+            if (this.isOver || this.player.fight !== this) return;
+            this.ui.stage.hit('enemy');
+            this.hurtWithFlask(damage, 'burn');
+        }, StageUI.THROW_MS / this.speedMultiplier);
+    }
+
+    /** `kind` is poison or burn. Neither cares about defense, but a slime coat still soaks them up. */
+    hurtWithFlask(amount, kind) {
+        const soaked = this.soakIntoCoat(amount), damage = amount - soaked;
+        this.enemy.health = Math.max(0, this.enemy.health - damage);
+        if (soaked > 0) this.ui.showCoatHit(soaked);
+        if (damage > 0) this.ui.createDamageSplat('.enemy-side', damage, kind);
+        this.game.addLog(`<span style="color: ${kind === 'poison' ? '#e3b0ee' : '#ff8c00'};">${this.enemy.name} takes ${amount} ${kind === 'poison' ? 'poison' : 'fire'} damage.</span>`);
+        this.ui.updateCombatStats(this.player, this.enemy);
+        this.checkCombatEnd();
     }
 
     /** The talents that run on a clock of their own. */
@@ -559,11 +600,24 @@ class Combat {
         if (damage > soaked) this.ui.updateCombatantHealth('enemy', this.enemy.health, this.enemy.maxHealth, damage - soaked, 0, false);
     }
 
-    /** What the hero's talents leave of a hit that would hurt. Returns the damage that is left. */
+    /** What the hero's talents and potions leave of a hit that would hurt. Returns the damage that is left. */
     softenHit(damage) {
+        this.hitStone = false; // Stone also keeps out the poison or fire that comes with a hit.
         if (damage > 0 && this.shieldReady) {
             this.shieldReady = false;
             this.showTalent('shield_up', '.player-side', `You block all ${damage} damage.`);
+            return 0;
+        }
+        const stone = damage > 0 && this.player.boosts.find(({ stat }) => stat === 'stone');
+        if (stone) {
+            this.hitStone = true;
+            stone.hitsLeft--;
+            this.ui.createDamageSplat('.player-side', 'Stoneskin', 'talent');
+            this.game.addLog(`Your stone skin blocks all ${damage} damage.${stone.hitsLeft ? '' : ' It crumbles away.'}`);
+            if (!stone.hitsLeft) {
+                this.player.boosts = this.player.boosts.filter(boost => boost !== stone);
+                this.ui.renderInventory(); // The next one can be drunk now.
+            }
             return 0;
         }
         if (damage > 4 && this.player.hasTalent('thick_skin')) {
@@ -611,7 +665,7 @@ class Combat {
         }
         this.game.addLog(logMessage);
 
-        if (this.enemy.appliesPoison) {
+        if (this.enemy.appliesPoison && !this.hitStone) {
             const poisonProcChance = this.enemy.poisonChance || 1; 
             if (Math.random() < poisonProcChance) {
                 if (!this.player.activeEffects.poison) {
@@ -646,12 +700,12 @@ class Combat {
         const logMessage = `<span style="color: #ff8c00;">The ${this.enemy.name} breathes fire, engulfing you for ${damage} damage!</span>`;
         this.game.addLog(logMessage);
 
-        this.ui.createDamageSplat('.player-side', damage, 'burn');
+        if (!this.hitStone) this.ui.createDamageSplat('.player-side', damage, 'burn');
         this.ui.playPlayerAnimation('player-breath-hit', 1000);
         this.ui.stage.breath();
 
         if (this.enemy.breathDotDamage && this.enemy.breathDotDuration && this.enemy.breathDotTickInterval) {
-            if (!this.player.activeEffects.burning) {
+            if (!this.player.activeEffects.burning && !this.hitStone) {
                 this.player.activeEffects.burning = {
                     damage: this.enemy.breathDotDamage,
                     duration: this.enemy.breathDotDuration,

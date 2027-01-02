@@ -1,5 +1,7 @@
 /** Draws and animates the two fighters during combat. It never changes game state. */
 class StageUI {
+    static THROW_MS = 620; // From the hero's hand to the enemy.
+
     constructor(ui) {
         this.ui = ui;
         this.calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,6 +21,7 @@ class StageUI {
         this.breathing = false;
         this.knifeThrown = false;
         this.stunned = false;
+        this.plates = 0;
         this.ailing = { poison: false, burning: false };
         this.brief = null;
         this.form = enemy.currentForm;
@@ -35,12 +38,14 @@ class StageUI {
             <svg class="scene-actors" viewBox="0 0 360 250" preserveAspectRatio="xMidYMax meet">
                 <ellipse cx="82" cy="232" rx="50" ry="9" fill="#140f1c" opacity=".5"/>
                 <ellipse cx="264" cy="232" rx="${80 * art.scale}" ry="11" fill="#140f1c" opacity=".5"/>
-                ${rig('player', 82, HeroArt.draw(HeroArt.gearOf(this.ui.game.player)), 1, { behind: HeroArt.ailments.behind, front: HeroArt.ailments.front + this.drawMeal() })}
+                ${rig('player', 82, HeroArt.draw(HeroArt.gearOf(this.ui.game.player)), 1, { behind: HeroArt.ailments.behind, front: HeroArt.ailments.front + this.drawPlates() + this.drawMeal() })}
                 ${enemy.speedIncreaseThreshold ? this.drawGhosts(art) : ''}
-                ${rig('enemy', 264, art.draw(enemy.currentForm || undefined) + (enemy.slimeCoat ? MonsterArt.slime_coat() : ''), art.scale, this.drawMood(enemy))}
+                ${rig('enemy', 264, art.draw(enemy.currentForm || undefined) + (enemy.slimeCoat ? MonsterArt.slime_coat() : ''), art.scale, this.withFlasks(this.drawMood(enemy)))}
                 ${enemy.hasTimedStun ? this.drawStun() : ''}
                 <g class="knife" opacity="0" stroke="#140f1c" stroke-width="2.5" stroke-linejoin="round"><path d="M-2-5H14L25 0L14 5H-2Z" fill="#cfe3ee"/><path d="M-14-3H-4V3H-14Z" fill="#6b4430"/><path d="M-5-8H-1V8H-5Z" fill="#e8b24a"/></g>
+                ${this.drawThrow()}
                 <path class="slash" d="M0 0Q60 30 40 110Q48 40 0 0Z" fill="#fff" opacity="0"/>
+                <g transform="translate(246 168)"><path class="pierce" d="M-58-3L6-8L14-30L20-10L42-20L28 0L42 20L20 10L14 30L6 8L-58 3Z" fill="#fff" opacity="0"/></g>
                 ${enemy.hasBreathAttack ? this.drawFire() : ''}
                 ${enemy.enrageAttackMultiplier ? '<g class="roar" fill="none" stroke="#ffd9c9" stroke-width="6" stroke-linecap="round" opacity="0"><path d="M160 108Q148 122 160 138"/><path d="M144 98Q124 122 144 148"/><path d="M128 88Q100 122 128 158"/></g>' : ''}
             </svg>`;
@@ -48,9 +53,20 @@ class StageUI {
         this.heroKey = HeroArt.keyOf(this.ui.game.player);
         this.svg = scene.querySelector('.scene-actors');
         this.rigs = { player: this.svg.querySelector('.rig-player'), enemy: this.svg.querySelector('.rig-enemy') };
+        this.layerHero();
         document.getElementById('combat-player-pops').innerHTML = '';
         document.getElementById('combat-enemy-pops').innerHTML = '';
         this.say(enemy.isBoss || enemy.isMiniBoss ? `${enemy.name} blocks the path` : `${enemy.name} appears`);
+    }
+
+    /** The enemy is in front of the hero, except when the hero has a spear: its tip must show as it goes in. */
+    layerHero() {
+        const [hero, enemy] = [this.rigs.player.parentNode, this.rigs.enemy.parentNode];
+        const wantsTop = Boolean(hero.querySelector('.wrist.thrusts'));
+        const isOnTop = Boolean(enemy.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (wantsTop && !isOnTop) enemy.after(hero);
+        // Any shadows of a fast enemy stay between the two.
+        else if (!wantsTop && isOnTop) this.svg.querySelectorAll(':scope > ellipse')[1].after(hero);
     }
 
     /** The flying boulder, the shockwave and rubble where it lands, and the stars that circle a stunned hero. */
@@ -90,6 +106,100 @@ class StageUI {
         return {};
     }
 
+    /** Slabs of stone that hang around the hero, one for each hit that Stoneskin will still block. */
+    drawPlates() {
+        return `<filter id="stone-tint" color-interpolation-filters="sRGB"><feColorMatrix values=".42 .42 .12 0 .05  .30 .55 .12 0 .05  .30 .44 .26 0 .08  0 0 0 1 0"/></filter>` +
+            [[-54, -46], [-46, -132], [56, -116]].map(([x, y], i) => `<g class="plate" transform="translate(${x} ${y})"><g class="plate-rock"><g class="plate-bob" style="animation-delay:-${i * 0.7}s">
+                <path d="M-15 11L-17-4L-5-16L11-13L17 1L10 14Z" fill="#8d97a3" stroke="#140f1c" stroke-width="4" stroke-linejoin="round"/><path d="M-13-3L-4-13L9-11L3-2Z" fill="#b9c2cd"/><path d="M4 1L9 6L6 11" fill="none" stroke="#5f6975" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`).join('');
+    }
+
+    /** Keeps the slabs in step with the hits that are left. One breaks for each hit. */
+    showPlates() {
+        const { stoneHits } = this.ui.game.player;
+        if (stoneHits === this.plates) return;
+        this.svg?.classList.toggle('stony', stoneHits > 0);
+        this.svg?.querySelectorAll('.plate-rock').forEach((plate, index) => {
+            const isLost = index >= stoneHits && index < this.plates;
+            plate.classList.toggle('is-up', index < stoneHits);
+            if (isLost) this.animate(plate, [
+                { opacity: 1, transform: 'none' },
+                { opacity: 1, transform: 'scale(1.5) rotate(20deg)', offset: 0.3 },
+                { opacity: 0, transform: 'translateY(46px) scale(.5) rotate(110deg)' }], 520 / this.speed);
+        });
+        this.plates = stoneHits;
+    }
+
+    /** What a flask leaves on the enemy: bubbles for poison, and ice at its feet with falling snow for frost. Hidden until one lands. */
+    withFlasks({ behind = '', front = '' }) {
+        const INK = '#140f1c';
+        const bubble = (x, y, r, delay) => `<circle class="mote" style="animation-delay:-${delay}s" cx="${x}" cy="${y}" r="${r}" fill="#c98be8" stroke="#4a1f63" stroke-width="3"/>`;
+        const flake = (x, y, size, delay) => `<g class="snow" style="animation-delay:-${delay}s"><path transform="translate(${x} ${y}) scale(${size})" d="M0-8V8M-7-4L7 4M7-4L-7 4" stroke="#eafaff" stroke-width="3.500" stroke-linecap="round" fill="none"/></g>`;
+        const blaze = (x, y, scale, delay) => `<g transform="translate(${x} ${y}) scale(${scale})"><g class="flicker" style="animation-delay:-${delay}s"><path d="M-16 2Q-30-18-14-42Q-10-32-3-34Q-6-54 6-68Q6-50 15-36Q28-14 16 2Q0 8-16 2Z" fill="#ff8c3a" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/><path d="M-9 1Q-15-13-5-27Q0-19 5-24Q15-9 9 1Q0 4-9 1Z" fill="#ffe27a"/></g></g>`;
+        const spike = (x, height, lean) => `<path d="M${x - 10} 3L${x + lean} ${-height}L${x + 11} 3Z" fill="#a9e3f5" stroke="${INK}" stroke-width="3.500" stroke-linejoin="round"/><path d="M${x + 1} 1L${x + lean} ${-height + 7}L${x + 8} 1Z" fill="#6cc0e0"/>`;
+        return {
+            behind: behind + `<filter id="frost-tint" color-interpolation-filters="sRGB"><feColorMatrix values=".50 .22 .06 0 .05  .14 .68 .10 0 .10  .16 .30 .62 0 .17  0 0 0 1 0"/></filter>`,
+            front: front + `<g class="on-blaze">${blaze(-44, 0, 1.15, 0) + blaze(40, 0, 1.2, 0.2) + blaze(0, -6, 1.5, 0.35) + blaze(-22, -56, 0.8, 0.1) + blaze(28, -60, 0.75, 0.3)}</g><g class="on-venom">${bubble(-48, -60, 6, 0) + bubble(20, -84, 5, 0.6) + bubble(-16, -36, 4, 1.1) + bubble(-34, -98, 4, 1.7) + bubble(44, -48, 7, 2.1) + bubble(0, -108, 5, 2.5)}</g>
+                <g class="on-frost">${spike(-62, 26, -5) + spike(-42, 40, -2) + spike(-20, 22, 2) + spike(30, 24, -2) + spike(52, 38, 4) + spike(72, 22, 6)}
+                    ${flake(-58, -120, 1, 0) + flake(-22, -136, 0.8, 0.9) + flake(18, -124, 1.1, 1.7) + flake(52, -112, 0.8, 0.5) + flake(-38, -90, 0.7, 2.2)}</g>`
+        };
+    }
+
+    /** The flask in the air, and the drops and glass where it breaks. */
+    drawThrow() {
+        return '<g class="flask" opacity="0"></g><g class="flask-burst" transform="translate(252 158)">' + '<circle class="flask-drop" r="7" stroke="#140f1c" stroke-width="2.500" opacity="0"/>'.repeat(9) +
+            '<path class="flask-glass" d="M-5 5L0-7L6 4Z" fill="#dfe9f5" stroke="#140f1c" stroke-width="2.500" opacity="0"/>'.repeat(5) + '</g>';
+    }
+
+    /** Throws a flask over to the enemy, where it breaks. */
+    throwFlask(item) {
+        const kind = item.throwDamage ? 'blaze' : item.stats.tempPoison ? 'venom' : 'frost';
+        const colours = { blaze: ['#ff8c3a', '#ffe27a'], venom: ['#9a55c4', '#c98be8'], frost: ['#5fbfe6', '#eafaff'] }[kind];
+        const flask = this.svg?.querySelector('.flask');
+        if (!flask) return;
+        flask.innerHTML = this.ui.getItemSprite(item).replace('<svg ', '<svg x="-19" y="-19" width="38" height="38" overflow="visible" style="width:38px;height:38px;overflow:visible" ');
+
+        const ms = StageUI.THROW_MS / this.speed;
+        const arc = [0, 0.25, 0.5, 0.75, 1].map(along => ({
+            opacity: 1, offset: 0.3 + 0.7 * along,
+            transform: `translate(${96 + 156 * along}px, ${98 + 60 * along - 220 * along * (1 - along)}px) rotate(${-40 + 560 * along}deg)`
+        }));
+        const flight = this.animate(flask, [{ opacity: 1, transform: 'translate(122px, 152px) rotate(0deg)' }, ...arc], ms, { easing: 'linear' });
+        this.animate(this.rigs.player.querySelector('.breathe'), [
+            { transform: 'none' }, { transform: 'rotate(-11deg)', offset: 0.3 }, { transform: 'rotate(12deg)', offset: 0.5 }, { transform: 'none' }], ms);
+
+        const svg = this.svg;
+        const land = () => {
+            if (this.svg === svg && kind === 'blaze') {
+                svg.classList.add('blaze');
+                setTimeout(() => svg.classList.remove('blaze'), 1000 / this.speed);
+            }
+            // It may have worn off, or the fight may be over.
+            if (this.svg !== svg || !this.hasFlask(kind)) return;
+            svg.classList.add(kind);
+            this.say('');
+            this.sayBriefly(kind === 'venom' ? 'Poisoned!' : 'Slowed!');
+        };
+        if (!flight) { land(); return; }
+        flight.addEventListener('finish', () => {
+            land();
+            svg.querySelectorAll('.flask-drop').forEach((drop, index, all) => {
+                drop.setAttribute('fill', colours[index % 2]);
+                const angle = Math.PI * (1 + index / (all.length - 1)), reach = 44 + (index % 3) * 16;
+                this.animate(drop, [
+                    { opacity: 1, transform: 'scale(1.4)' },
+                    { opacity: 1, transform: `translate(${Math.cos(angle) * reach}px, ${Math.sin(angle) * reach}px)`, offset: 0.5 },
+                    { opacity: 0, transform: `translate(${Math.cos(angle) * reach * 1.25}px, ${Math.sin(angle) * reach + 50}px) scale(.4)` }], 620 / this.speed);
+            });
+            svg.querySelectorAll('.flask-glass').forEach((piece, index) => this.animate(piece, [
+                { opacity: 1, transform: 'none' },
+                { opacity: 1, transform: `translate(${-50 + index * 25}px, ${-38 - (index % 2) * 18}px) rotate(200deg)`, offset: 0.45 },
+                { opacity: 0, transform: `translate(${-70 + index * 35}px, 62px) rotate(480deg)` }], 700 / this.speed));
+            this.animate(this.rigs.enemy, [{ transform: 'none' }, { transform: 'translateX(8px) rotate(3deg)', offset: 0.3 }, { transform: 'none' }], 300 / this.speed);
+        });
+    }
+
+    hasFlask(kind) { return this.ui.game.player.boostOf({ venom: 'poison', frost: 'frost' }[kind]) > 0; }
+
     /** Two faint copies of a fast enemy, which chase it as it lunges. */
     drawGhosts(art) {
         return `<g transform="translate(264 232) scale(${art.scale})">${`<g class="rig ghost" opacity="0">${art.draw()}</g>`.repeat(2)}</g>`;
@@ -103,6 +213,8 @@ class StageUI {
     /** Eats or drinks, then sparkles in the colour of what it does. Eating lasts as long as it holds up the next attack. */
     consume(item, delaySeconds = 0) {
         if (!this.rigs?.player?.querySelector('.meal')) return;
+        if (item.isThrown) { this.throwFlask(item); return; }
+        this.showPlates();
         const eating = this.meal?.food;
         this.stopMeal();
 
@@ -117,7 +229,7 @@ class StageUI {
             this.showMeal(item, delaySeconds || 0.75);
         }
 
-        const glow = item.stats?.tempAttack ? '#ff7a6b' : item.stats?.tempDefense ? '#7cc4f2' : item.stats?.tempSpeed ? '#ffe27a' : '#9df08f';
+        const glow = item.stats?.tempAttack ? '#ff7a6b' : item.stats?.tempDefense ? '#7cc4f2' : item.stats?.tempSpeed ? '#ffe27a' : item.stats?.tempStone ? '#c4ccd6' : '#9df08f';
         this.rigs.player.querySelectorAll('.sparkle').forEach((sparkle, index) => {
             sparkle.setAttribute('fill', glow);
             const x = [-44, 38, -26, 48, -50, 16, 34, -12][index], y = [-40, -30, -100, -84, -84, -14, -128, -62][index];
@@ -198,6 +310,7 @@ class StageUI {
         if (!this.svg || key === this.heroKey) return;
         this.heroKey = key;
         this.svg.querySelector('.rig-player .breathe').innerHTML = HeroArt.draw(HeroArt.gearOf(player));
+        this.layerHero();
     }
 
     get speed() { return this.ui.game?.currentCombat?.speedMultiplier || 1; }
@@ -255,6 +368,8 @@ class StageUI {
         if (this.stunned && !player.isStunned) this.setStunned(false);
         this.showAilment('poison', Boolean(player.activeEffects.poison), `${enemy.name} poisons you!`);
         this.showAilment('burning', Boolean(player.activeEffects.burning), 'You are on fire!');
+        this.showPlates();
+        ['venom', 'frost'].forEach(kind => { if (!this.hasFlask(kind)) this.svg?.classList.remove(kind); });
         this.svg?.classList.toggle('tough', player.fight?.toughSeconds > 0);
         const knifeSeconds = (player.fight?.knifeIn ?? Infinity) / this.speed;
         if (knifeSeconds <= 0.4 && !this.knifeThrown) this.throwKnife(Math.max(80, knifeSeconds * 1000));
@@ -279,7 +394,9 @@ class StageUI {
 
     swing(who, msUntilHit) {
         const duration = msUntilHit * 2;
-        if (who === 'player') {
+        if (who === 'player' && this.svg?.querySelector('.wrist.thrusts')) {
+            this.thrust(duration);
+        } else if (who === 'player') {
             this.animate(this.rigs?.player, [
                 { transform: 'none' },
                 { transform: 'translateX(-12px) rotate(-6deg)', offset: 0.2 },
@@ -311,6 +428,27 @@ class StageUI {
         }
     }
 
+    /** A stab with a spear: it levels out, is pulled back, and is driven straight forward. */
+    thrust(duration) {
+        this.animate(this.rigs?.player, [
+            { transform: 'none' },
+            { transform: 'translateX(-30px) rotate(-2deg)', offset: 0.3 },
+            { transform: 'translateX(34px) rotate(1deg)', offset: 0.5 },
+            { transform: 'translateX(30px)', offset: 0.6 },
+            { transform: 'none' }], duration);
+        this.animate(this.svg.querySelector('.sword-arm'), [
+            { transform: 'none' },
+            { transform: 'translate(-24px, 4px)', offset: 0.3 },
+            { transform: 'translate(18px, -2px)', offset: 0.5 },
+            { transform: 'translate(14px, -2px)', offset: 0.6 },
+            { transform: 'none' }], duration);
+        this.animate(this.svg.querySelector('.wrist'), [
+            { transform: 'rotate(0)' },
+            { transform: 'rotate(60deg)', offset: 0.24 },
+            { transform: 'rotate(64deg)', offset: 0.6 },
+            { transform: 'rotate(0)' }], duration);
+    }
+
     hit(who, withSlash = true) {
         const direction = who === 'enemy' ? 1 : -1;
         const target = this.rigs?.[who]?.querySelector('.rig-hit');
@@ -324,6 +462,13 @@ class StageUI {
             { transform: 'none' }], 320 / this.speed);
 
         if (!withSlash) return;
+        if (who === 'enemy' && this.svg.querySelector('.wrist.thrusts')) {
+            this.animate(this.svg.querySelector('.pierce'), [
+                { opacity: 0, transform: 'scale(.3)' },
+                { opacity: 1, transform: 'scale(1)', offset: 0.35 },
+                { opacity: 0, transform: 'scale(1.15)' }], 260 / this.speed);
+            return;
+        }
         const slash = this.svg.querySelector('.slash');
         slash.style.transform = who === 'enemy' ? 'translate(222px, 110px)' : 'translate(105px, 110px) scaleX(-1)';
         this.animate(slash, [

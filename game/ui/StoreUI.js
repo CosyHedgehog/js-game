@@ -1,7 +1,8 @@
 /**
  * The screen of the shop, the alchemist and the weapon merchant.
  *
- * `stock` lists { item, price, oldPrice, sold }. `oldPrice` is for things that are free today, and shows crossed out.
+ * `stock` lists { item, price, oldPrice, sold, group, shelf }. `oldPrice` is for things that are free today, and shows crossed out.
+ * Things with a `group` are listed under that heading. Those with a `shelf` ('left' or 'right') are drawn behind the keeper, not on the counter.
  * `place` is the drawing at the top (see StoreArt.js), and `lines` is what the keeper says: { hello, sold, free, bought }.
  * With `buys`, a second tab lists what the keeper takes off the hero's hands. That tab is the only place to sell.
  * `buys` is { wants, text, empty }: wants(item) says whether the keeper takes an item, and `empty` shows if there is nothing.
@@ -30,8 +31,8 @@ class StoreUI {
     }
 
     stateKey() {
-        const { inventory, equipment, gold } = this.ui.game.player;
-        return JSON.stringify([inventory.map(item => item?.name), equipment, gold]);
+        const { inventory, equipment, gold, level, xp } = this.ui.game.player;
+        return JSON.stringify([inventory.map(item => item?.name), equipment, gold, level, xp]);
     }
 
     draw() {
@@ -50,7 +51,7 @@ class StoreUI {
     }
 
     buyRows(player, isFull) {
-        return this.stock.map(({ item, price, oldPrice, sold }, index) => ItemRow.html(this.ui, item, {
+        return this.stock.map(({ item, price, oldPrice, sold, group }, index) => (group && group !== this.stock[index - 1]?.group ? `<h4 class="item-rows-title">${group}</h4>` : '') + ItemRow.html(this.ui, item, {
             isDone: sold,
             oldPrice,
             isFree: !price,
@@ -100,7 +101,7 @@ class StoreUI {
         this.ui.updatePlayerStats();
         StoreArt.trade(this.scene, this.ui, {
             item, isPaid: price > 0, words: price ? this.lines.sold : this.lines.free,
-            place: this.place, good: this.stock.indexOf(offer), count: this.stock.length
+            place: this.place, good: this.stock.indexOf(offer), stock: this.stock
         });
     }
 }

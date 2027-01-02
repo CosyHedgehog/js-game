@@ -34,7 +34,18 @@ class ItemSheetUI {
     getBlockedReason() {
         const { player, state } = this.ui.game;
         if (state === 'combat' && player.isStunned) return 'You are stunned.';
+        if (this.item.xp && player.elixirBlock) return player.elixirBlock;
+        if (this.item.isThrown && state !== 'combat') return 'Throw it at an enemy in a fight.';
+        const working = player.potionInTheWay(this.item);
+        if (working) return `Your ${working.item.name} is still working.`;
         return null;
+    }
+
+    /** How far off the level is that this item needs, or that an elixir helps to reach. */
+    getXpHint() {
+        const { player } = this.ui.game;
+        const level = this.item.levelRequirement > player.level ? this.item.levelRequirement : this.item.xp && !player.isMaxLevel ? player.level + 1 : 0;
+        return level ? `${player.xpToLevel(level)} XP to level ${level}` : '';
     }
 
     getActions() {
@@ -77,6 +88,7 @@ class ItemSheetUI {
 
     render() {
         const blockedReason = this.getBlockedReason();
+        const xpHint = this.getXpHint();
         const sprite = this.ui.getItemSprite(this.item);
         this.element.innerHTML = `
             <div class="item-sheet-top">
@@ -84,6 +96,7 @@ class ItemSheetUI {
                 <div>
                     <h2 id="item-sheet-name">${this.item.name}</h2>
                     <p>${this.ui.formatItemDescription(this.item)}</p>
+                    ${xpHint ? `<p class="item-sheet-xp">${xpHint}</p>` : ''}
                     ${blockedReason ? `<p class="item-sheet-blocked">${blockedReason}</p>` : ''}
                 </div>
             </div>

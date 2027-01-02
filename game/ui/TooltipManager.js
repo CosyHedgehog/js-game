@@ -183,7 +183,7 @@ class TooltipManager {
                             tooltipText = tooltipText.replace('X', this.ui.game?.player?.getAttackSpeed().toFixed(1) || '?');
                         }
                     } else if (key === 'enemyTimer') {
-                        tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.currentSpeed.toFixed(1) || '?');
+                        tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemySpeed.toFixed(1) || '?');
                     } else if (key === 'enemyBreathTimer') {
                         tooltipText = tooltipText.replace('X', this.ui.game?.currentCombat?.enemy?.breathAttackInterval?.toFixed(1) || '?');
                     } else if (key === 'stunTimer') {

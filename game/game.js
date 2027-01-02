@@ -155,6 +155,10 @@ class Game {
         this.player.addItem(this.createItem('iron_sword'));
         this.player.addItem(this.createItem('steel_sword'));
 
+        this.player.addItem(this.createItem('wooden_spear'));
+        this.player.addItem(this.createItem('iron_spear'));
+        this.player.addItem(this.createItem('steel_spear'));
+
         this.player.addItem(this.createItem('wooden_hammer'));
         this.player.addItem(this.createItem('iron_hammer'));
         this.player.addItem(this.createItem('steel_hammer'));
@@ -218,6 +222,11 @@ class Game {
     continueJourney() {
         if (this.player.levelUpsToSpend > 0) {
             this.showLevelUp();
+            return;
+        }
+        if (this.returnToMap) {
+            this.returnToMap = false;
+            this.showMap();
             return;
         }
 
@@ -520,6 +529,7 @@ class Game {
                 }
 
                 this.ui.updatePlayerStats();
+                if (useResult.item?.xp) this.drankElixir(useResult);
 
                 // If currently looting, refresh loot UI to update button states
                 if (this.state === 'looting' && this.pendingLoot) {
@@ -529,6 +539,16 @@ class Game {
                 this.addLog(useResult.message);
             }
         }
+    }
+
+    /** On the map a new level is celebrated at once. Anywhere else that waits until the hero moves on. */
+    drankElixir({ item, levelsGained }) {
+        this.ui.renderEquipment();
+        if (!levelsGained) return this.ui.panels.toast(`+${item.xp} XP. ${this.player.xpToLevel(this.player.level + 1)} more to level ${this.player.level + 1}.`);
+        if (this.state !== 'choosing') return this.ui.panels.toast(`Level ${this.player.level}! You pick a talent when you leave.`);
+        this.ui.panels.close();
+        this.returnToMap = true;
+        this.showLevelUp();
     }
 
     /** Uses up a tool. */
@@ -781,6 +801,7 @@ class Game {
                     this.addLog(`<span style="font-style: italic;">A restoration effect wears off.</span>`);
                     this.player.healOverTimeEffects.splice(i, 1);
                     this.ui.updatePlayerStats();
+                    this.ui.renderInventory(); // The next one can be drunk now.
                 }
             }
             if (this.currentCombat && healThisTick) {

@@ -1,6 +1,8 @@
 /** What the camp gives. Resting also heals as much as it adds to max health, and sleeping heals this share of max health. */
 const REST_MAX_HEALTH = 3;
 const SLEEP_HEAL_SHARE = 0.7;
+/** How many fish fit over the fire without a Frying Pan. */
+const FISH_ON_STICK = 3;
 
 /** A night camp. The hero sits by the fire, and what they choose plays out there. */
 class Rest {
@@ -12,7 +14,6 @@ class Rest {
     handle() {
         this.game.state = 'rest';
         this.game.addLog("The warmth of the fire is inviting. What will you do?");
-        const fishCount = this.rawFish.length;
         this.ui.renderPick({
             title: 'Camp',
             text: 'The fire is warm. What will you do?',
@@ -32,9 +33,9 @@ class Rest {
                 },
                 {
                     name: 'Cook',
-                    description: fishCount === 1 ? `Your fish heals ${COOKING_BONUS} more` : `Your ${fishCount || ''} fish heal ${COOKING_BONUS} more each`,
-                    picture: Icons.event('cook'),
-                    blocked: !fishCount && 'No fish to cook',
+                    description: this.cookText,
+                    picture: this.hasPan ? this.ui.getItemSprite(ITEMS.frying_pan) : Icons.event('cook'),
+                    blocked: !this.rawFish.length && 'No fish to cook',
                     run: () => this.cook()
                 }
             ],
@@ -63,36 +64,67 @@ class Rest {
 
     get rawFish() { return this.game.player.inventory.filter(item => item?.cooksInto); }
 
-    /** Every raw fish turns into its cooked version, in the same place in the bag. */
+    get hasPan() { return this.game.player.hasItem('frying_pan'); }
+
+    get cookText() {
+        const count = this.rawFish.length;
+        if (!count) return `Fish heal ${COOKING_BONUS} more each`;
+        if (count === 1) return `Your fish heals ${COOKING_BONUS} more`;
+        const which = this.hasPan ? `All ${count} fish` : count > FISH_ON_STICK ? `${FISH_ON_STICK} of your ${count} fish` : `Your ${count} fish`;
+        return `${which} heal ${COOKING_BONUS} more each`;
+    }
+
+    /** Raw fish turn into their cooked version, in the same place in the bag. A stick holds the best few, and a pan holds them all. */
     cook() {
         const { player } = this.game;
-        const fish = this.rawFish;
+        const raw = this.rawFish;
+        const fish = this.hasPan ? raw : [...raw].sort((a, b) => b.healAmount - a.healAmount).slice(0, FISH_ON_STICK);
         // The last one may have been eaten from the bag while the choices were up.
         if (!fish.length) return this.handle();
 
         const kinds = fish.filter(({ id }, i) => fish.findIndex(other => other.id === id) === i).sort((a, b) => a.healAmount - b.healAmount);
         const changes = kinds.map(raw => [`${raw.name} heals`, player.getHealAmount(raw), player.getHealAmount(ITEMS[raw.cooksInto])]);
         // Drawn now, so that it shows the fish that are really in the bag.
-        document.querySelector('.camp-skewer').innerHTML = this.drawSkewer(fish);
-        player.inventory.forEach((item, i) => { if (item?.cooksInto) player.inventory[i] = this.game.createItem(item.cooksInto); });
+        document.querySelector('.camp-skewer').innerHTML = this.hasPan ? this.drawPan(fish) : this.drawSkewer(fish);
+        player.inventory.forEach((item, i) => { if (fish.includes(item)) player.inventory[i] = this.game.createItem(item.cooksInto); });
 
-        const text = `You cooked ${fish.length} fish.`;
+        const text = `You cooked ${fish.length}${fish.length < raw.length ? ` of your ${raw.length}` : ''} fish.`;
         this.game.addLog(text);
-        document.querySelector('.camp-scene').classList.add('is-cook');
+        document.querySelector('.camp-scene').classList.add('is-cook', this.hasPan ? 'with-pan' : 'with-stick');
         this.ui.renderAll();
         this.ui.resultUI.showOnPick({ title: 'Smells delicious!', text, changes, showMs: 3600 });
     }
 
-    /** Up to three of the fish on a stick that runs through the hero's hands (see HeroArt.holdingArms). Each one is drawn raw, with its cooked version on top. */
+    /** A fish around 0,0, drawn raw with its cooked version on top. */
+    drawFish({ id, cooksInto }) {
+        return [[id, 'camp-raw'], [cooksInto, 'camp-cooked']].map(([name, look]) =>
+            `<g class="${look}" transform="translate(-24 -24)">${window.itemSprites[name].replace('<svg ', '<svg width="48" height="48" overflow="visible" ')}</g>`).join('');
+    }
+
+    /** The fish on a stick that runs through the hero's hands (see HeroArt.holdingArms). */
     drawSkewer(fish) {
         const { line } = IconPen;
-        const shown = fish.slice(0, 3);
-        const picture = (id, name) => `<g class="${name}" transform="translate(-24 -24)">${window.itemSprites[id].replace('<svg ', '<svg width="48" height="48" overflow="visible" ')}</g>`;
         const stick = 'M30-54L200-111';
-        return line(stick, '#140f1c', 9) + line(stick, '#b97d47', 4.5) + shown.map(({ id, cooksInto }, i) => {
-            const x = 154 + (i - (shown.length - 1) / 2) * 42;
-            return `<g transform="translate(${x} ${-62 - (x - 54) * 0.335}) rotate(-19)"><g class="camp-turn">${picture(id, 'camp-raw')}${picture(cooksInto, 'camp-cooked')}</g></g>`;
+        return line(stick, '#140f1c', 9) + line(stick, '#b97d47', 4.5) + fish.map((one, i) => {
+            const x = 154 + (i - (fish.length - 1) / 2) * 42;
+            return `<g transform="translate(${x} ${-62 - (x - 54) * 0.335}) rotate(-19)"><g class="camp-turn">${this.drawFish(one)}</g></g>`;
         }).join('');
+    }
+
+    /** Up to five of the fish in a pan that the hero holds by the handle and tosses. */
+    drawPan(fish) {
+        const { shape, flat, line } = IconPen;
+        const INK = '#140f1c', handle = 'M30-54L112-81';
+        const shown = fish.slice(0, 5);
+        const gap = Math.min(24, 64 / shown.length);
+        const fishes = shown.map((one, i) => `<g transform="translate(${156 + (i - (shown.length - 1) / 2) * gap} ${-97 - (i % 2) * 7})">
+            <g class="camp-flip" style="--late:${(i * 0.09).toFixed(2)}s"><g transform="scale(.95)">${this.drawFish(one)}</g></g></g>`).join('');
+        return `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            ${line(handle, INK, 13)}${line(handle, '#626b7b', 7)}${line('M30-54L66-66', '#6b4430', 7)}
+            <ellipse cx="156" cy="-86" rx="52" ry="10" fill="#2f3440"/>
+            ${fishes}
+            ${shape('M104-86Q156-66 208-86Q204-62 186-60H126Q108-62 104-86Z', '#626b7b')}${flat('M109-80Q156-64 203-80Q201-74 198-71Q156-58 114-71Q111-74 109-80Z', '#8790a0')}
+        </g>`;
     }
 
     drawScene() {

@@ -90,7 +90,7 @@ class CombatUI {
 
         if (enemyTimerEl) enemyTimerEl.textContent = enemyTimer.toFixed(1);
         if (enemyTimerBar) {
-            const enemyTotalTime = this.ui.game.currentCombat.enemy.currentSpeed;
+            const enemyTotalTime = this.ui.game.currentCombat.enemySpeed;
             const enemyProgress = this.ui.game.currentCombat.isStarted ? (1 - (enemyTimer / enemyTotalTime)) : 0;
             enemyTimerBar.style.width = `${Math.min(100, enemyProgress * 100)}%`;
         }
@@ -147,7 +147,8 @@ class CombatUI {
     }
 
     /** Runs many times a second, so the page is only touched when the number has changed. */
-    setStat(element, icon, value) {
+    setStat(element, icon, value, isBoosted = false) {
+        element.classList.toggle('is-boosted', isBoosted);
         if (element.dataset.value === String(value)) return;
         element.dataset.value = value;
         element.innerHTML = `${Icons.stat(icon)} ${value}`;
@@ -167,13 +168,13 @@ class CombatUI {
         this.ui.quickBar.update();
         this.updateCoat(enemy);
         if (this.ui.combatPlayerAtk) {
-            this.setStat(this.ui.combatPlayerAtk, 'attack', player.getAttack());
+            this.setStat(this.ui.combatPlayerAtk, 'attack', player.getAttack(), player.tempAttack > 0);
         }
         if (this.ui.combatPlayerDef) {
-            this.setStat(this.ui.combatPlayerDef, 'defense', player.getDefense());
+            this.setStat(this.ui.combatPlayerDef, 'defense', player.getDefense(), player.tempDefense > 0);
         }
         if (this.ui.combatPlayerSpd) {
-            this.setStat(this.ui.combatPlayerSpd, 'speed', `${player.getAttackSpeed().toFixed(1)}s`);
+            this.setStat(this.ui.combatPlayerSpd, 'speed', `${player.getAttackSpeed().toFixed(1)}s`, player.tempSpeedReduction > 0);
         }
         if (this.ui.combatPlayerHp) {
             const playerMaxHp = player.getMaxHealth();
@@ -201,7 +202,9 @@ class CombatUI {
             }
         }
         if (this.ui.combatEnemySpd) {
-            this.setStat(this.ui.combatEnemySpd, 'speed', `${enemy.currentSpeed.toFixed(1)}s`);
+            const frost = player.boostOf('frost');
+            this.setStat(this.ui.combatEnemySpd, 'speed', `${(enemy.currentSpeed + frost).toFixed(1)}s`);
+            this.ui.combatEnemySpd.classList.toggle('is-frozen', frost > 0);
         }
         if (this.ui.combatEnemyHp) {
             const enemyMaxHp = enemy.maxHealth;

@@ -24,9 +24,7 @@ class Player {
         this.attackTimer = 0;
         this.pendingActionDelay = 0;
         this.defaultAttackSpeed = 2.0;
-        this.tempAttack = 0;
-        this.tempDefense = 0;
-        this.tempSpeedReduction = 0;
+        this.boosts = []; // Potions at work: { item, stat, amount, timeLeft }. Each one runs out on its own.
         this.shrineAttackIncrease = 0;
         this.shrineDefenseIncrease = 0;
         this.talents = new Set(); // Ids from data/talents.js.
@@ -42,7 +40,14 @@ class Player {
     }
 
     getXpToNextLevel() {
-        return this.level * 5;
+        return this.level * 5; // The same sum is in xpToLevel.
+    }
+
+    /** How much more XP it takes to reach a level. */
+    xpToLevel(level) {
+        let needed = -this.xp;
+        for (let from = this.level; from < level; from++) needed += from * 5;
+        return Math.max(0, needed);
     }
 
     get isMaxLevel() { return this.level >= Player.MAX_LEVEL; }
@@ -104,6 +109,9 @@ class Player {
             if (relic.id === 'relic_dagger_atk' && weapon?.id?.includes('dagger')) {
                 totalAttack += 1;
             }
+            if (relic.id === 'relic_spear_atk' && weapon?.id?.includes('spear')) {
+                totalAttack += 1;
+            }
             if (relic.id === 'relic_no_platebody_atk' && this.equipment.body === null) {
                 totalAttack += 2;
             }
@@ -137,6 +145,9 @@ class Player {
                 relicSpeedBonus += baseSpeed * 0.1;
             }
             if (relic.id === 'relic_dagger_speed' && weapon?.id?.includes('dagger')) {
+                relicSpeedBonus += baseSpeed * 0.1;
+            }
+            if (relic.id === 'relic_spear_speed' && weapon?.id?.includes('spear')) {
                 relicSpeedBonus += baseSpeed * 0.1;
             }
             if (relic.id === 'relic_no_helm_speed' && this.equipment.helm === null) {
@@ -375,6 +386,17 @@ class Player {
         if (this.isStunned && item.useAction === 'Eat' && game && game.state === 'combat') {
             return { success: false, message: "You are stunned and cannot eat!" };
         }
+        if (item.isThrown && (!this.fight || this.fight.isOver)) return { success: false, message: 'There is no enemy to throw it at.' };
+        if (item.xp) {
+            const blocked = this.elixirBlock;
+            if (blocked) return { success: false, message: blocked };
+            this.inventory[index] = null;
+            const { level } = this;
+            this.gainXp(item.xp);
+            return { success: true, message: `You drink the ${item.name}.`, item, actionDelay: 0, levelsGained: this.level - level };
+        }
+        const working = this.potionInTheWay(item);
+        if (working) return { success: false, message: `Your ${working.item.name} is still working.` };
 
         if (item.type === 'consumable' && item.healAmount) {
             const finalHealAmount = this.getHealAmount(item);
@@ -407,6 +429,7 @@ class Player {
             if (item.healOverTime) {
                 const hotData = item.healOverTime;
                 this.healOverTimeEffects.push({
+                    item,
                     timeLeft: hotData.duration,
                     duration: hotData.duration,
                     heal: hotData.heal,
@@ -422,6 +445,23 @@ class Player {
                 };
             }
 
+            if (item.isThrown) {
+                if (item.throwDamage) {
+                    this.fight.burstFlask(item.throwDamage);
+                } else {
+                    const [name] = Object.keys(item.stats);
+                    this.boosts.push({ item, stat: Player.BOOST_STATS[name], amount: this.getPotionBoost(item, name), timeLeft: BOOST_SECONDS, nextHitIn: POISON_SECONDS });
+                }
+                this.inventory[index] = null;
+                return { success: true, message: `You throw a ${item.name} at ${this.fight.enemy.name}.`, item, actionDelay: 0 };
+            }
+
+            if (item.stats?.tempStone) {
+                this.boosts.push({ item, stat: 'stone', amount: 0, hitsLeft: item.stats.tempStone, timeLeft: Infinity });
+                this.inventory[index] = null;
+                return { success: true, message: `You drink the ${item.name}. Your skin turns to stone.`, item, actionDelay: 0 };
+            }
+
             // Handle Stat-Boosting Potions
             if (item.stats) {
                 let buffType = null;
@@ -430,18 +470,16 @@ class Player {
                 if (item.stats.tempAttack) {
                     buffType = 'attack';
                     buffAmount = this.getPotionBoost(item, 'tempAttack');
-                    this.tempAttack += buffAmount;
                 }
                 if (item.stats.tempDefense) {
                     buffType = 'defense';
                     buffAmount = this.getPotionBoost(item, 'tempDefense');
-                    this.tempDefense += buffAmount;
                 }
                 if (item.stats.tempSpeed) {
                     buffType = 'speed';
                     buffAmount = this.getPotionBoost(item, 'tempSpeed');
-                    this.tempSpeedReduction += buffAmount;
                 }
+                this.boosts.push({ item, stat: buffType, amount: buffAmount, timeLeft: BOOST_SECONDS });
 
                 this.inventory[index] = null;
                 return {
@@ -457,10 +495,47 @@ class Player {
         return { success: false, message: "This item cannot be used like that." };
     }
 
+    /** Why an XP elixir can't be drunk now, or an empty string. A new level means picking a talent, so never in a fight. */
+    get elixirBlock() {
+        if (window.game?.state === 'combat') return 'Drink it outside a fight.';
+        return this.isMaxLevel ? 'You are already at the highest level.' : '';
+    }
+
+    /** What each potion changes. Poison and frost work on the enemy. */
+    static BOOST_STATS = { tempAttack: 'attack', tempDefense: 'defense', tempSpeed: 'speed', tempPoison: 'poison', tempFrost: 'frost', tempStone: 'stone' };
+    /** What the Strong Brew relic adds to. */
+    static BREWED_STATS = ['tempAttack', 'tempDefense', 'tempSpeed'];
+
+    /** Potions of one type don't stack. This gives the one at work that `item` has to wait for, whether it is the normal or the greater kind. */
+    potionInTheWay(item) {
+        if (item.healOverTime) return this.healOverTimeEffects[0];
+        const stat = Player.BOOST_STATS[Object.keys(item.isPotion && item.stats || {})[0]];
+        return stat && this.boosts.find(boost => boost.stat === stat);
+    }
+
+    boostOf(stat) {
+        // Rounded, because adding up tenths leaves a speck behind.
+        return Math.round(this.boosts.reduce((sum, boost) => sum + (boost.stat === stat ? boost.amount : 0), 0) * 10) / 10;
+    }
+
+    /** How many hits a Stoneskin Potion will still block. */
+    get stoneHits() { return this.boosts.find(({ stat }) => stat === 'stone')?.hitsLeft || 0; }
+
+    get tempAttack() { return this.boostOf('attack'); }
+    get tempDefense() { return this.boostOf('defense'); }
+    get tempSpeedReduction() { return this.boostOf('speed'); }
+
+    /** Counts the potions down, and gives back those that just ran out. */
+    tickBoosts(seconds) {
+        this.boosts.forEach(boost => { boost.timeLeft -= seconds; });
+        const isDone = ({ timeLeft }) => timeLeft < 0.0001;
+        const done = this.boosts.filter(isDone);
+        if (done.length) this.boosts = this.boosts.filter(boost => !isDone(boost));
+        return done;
+    }
+
     resetCombatBuffs() {
-        this.tempAttack = 0;
-        this.tempDefense = 0;
-        this.tempSpeedReduction = 0;
+        this.boosts = [];
         this.activeEffects = {};
         this.isStunned = false;
         this.attacksCount = 0;
@@ -478,7 +553,7 @@ class Player {
 
     /** How much a potion adds to a stat, including the Strong Brew relic. */
     getPotionBoost(item, stat) {
-        const extra = item.isPotion && this.hasRelic('relic_strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
+        const extra = item.isPotion && Player.BREWED_STATS.includes(stat) && this.hasRelic('relic_strong_brew') ? (stat === 'tempSpeed' ? 0.1 : 1) : 0;
         return Math.round((item.stats[stat] + extra) * 10) / 10;
     }
 

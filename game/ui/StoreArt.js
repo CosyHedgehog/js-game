@@ -68,8 +68,6 @@ const StoreArt = (() => {
                     ${ground('#6f8a4e')}
                     ${shape(`M206 24H214V${FLOOR + 4}H206ZM430 24H438V${FLOOR + 4}H430Z`, WOOD_DARK)}${flat('M214 28H430V126H214Z', '#5b4030')}
                     ${shape('M216 74H290V80H216ZM354 74H428V80H354Z', WOOD)}
-                    ${shape('M222 74V56H246V74Z', '#b97d47')}${dot(229, 54, 6, '#d8434b')}${dot(240, 54, 6, '#d8434b')}${dot(234, 48, 6, '#8fbf4a')}
-                    ${shape('M262 74Q258 58 266 54V50H278V54Q286 58 282 74Z', '#7fa7b8')}${shape('M364 74Q360 60 368 58H384Q392 60 388 74Z', '#c9a25c')}${line('M369 58H383', '#8a5a35', 4)}${bottle(408, 74, '#d9a441', true)}
                     ${stripes}`;
             },
             front: () => `${boards(198, 446)}<g class="store-lantern">${line('M214 34V46', INK, 3)}${shape('M206 46H222L225 66H203Z', '#ffd98a')}${shape('M205 44H223V49H205ZM203 65H225V70H203Z', WOOD_DARK)}</g>`,
@@ -111,24 +109,32 @@ const StoreArt = (() => {
         }
     };
 
-    /** Where each thing for sale stands on the counter. */
-    const spots = (count, place) => {
+    /** Where each thing for sale stands, as { x, y, size }: on the counter, or on a shelf beside the keeper. */
+    const spots = (stock, place) => {
         const [left, right] = place === 'merchant' ? [258, 386] : place === 'alchemist' ? [228, 430] : [214, 430];
+        const count = stock.filter(({ shelf }) => !shelf).length;
         const gap = Math.min(46, (right - left) / Math.max(1, count - 1));
-        return Array.from({ length: count }, (_, i) => (left + right) / 2 + (i - (count - 1) / 2) * gap);
+        // A crowded counter has smaller things on it.
+        const size = Math.min(place === 'merchant' ? 38 : 27, Math.max(17, gap * 1.25));
+        let counter = 0;
+        const next = { left: 239, right: 374 };
+        return stock.map(({ shelf }) => shelf ? { x: (next[shelf] += 35) - 35, y: 75, size: 31 }
+            : { x: (left + right) / 2 + (counter++ - (count - 1) / 2) * gap, y: COUNTER + 4, size });
     };
 
     const draw = (ui, place, stock) => {
         const { back, front, defs } = places[place];
-        const standing = spots(stock.length, place);
-        // A crowded counter has smaller things on it.
-        const size = Math.min(place === 'merchant' ? 38 : 27, Math.max(17, (standing[1] - standing[0] || 99) * 1.25));
-        const goods = standing.map((x, i) => `<g class="store-good" data-good="${i}">${sprite(ui, stock[i].item, x - size / 2, COUNTER - size + 4, size)}</g>`).join('');
+        const goods = spots(stock, place).map(({ x, y, size }, i) => ({
+            onShelf: Boolean(stock[i].shelf),
+            art: `<g class="store-good" data-good="${i}">${sprite(ui, stock[i].item, x - size / 2, y - size, size)}</g>`
+        }));
+        const drawGoods = (onShelf) => `<g class="store-goods">${goods.filter(good => good.onShelf === onShelf).map(({ art }) => art).join('')}</g>`;
         return SceneArt.frame(`store-view at-${place}`, defs, `
             ${back()}
+            ${drawGoods(true)}
             <g transform="translate(${KEEPER_X} ${COUNTER})"><g class="store-keeper">${keepers[place]()}</g></g>
             ${front()}
-            <g class="store-goods">${goods}</g>
+            ${drawGoods(false)}
             <g transform="translate(${HERO_X} ${FLOOR + 8})"><g class="store-hero"></g></g>
             <g class="store-speech" transform="translate(0 -13)"></g>
             <g class="store-trades"></g>`);
@@ -160,15 +166,16 @@ const StoreArt = (() => {
     };
 
     /**
-     * Acts out a trade: `item` goes one way and gold the other. `good` is its place on the counter when the hero
+     * Acts out a trade: `item` goes one way and gold the other. `good` is its place in the `stock` when the hero
      * buys, and is left out when the hero sells. Trades can overlap when the player is quick.
      */
-    const trade = (scene, ui, { item, isPaid, good, place, count, words }) => {
+    const trade = (scene, ui, { item, isPaid, good, place, stock, words }) => {
         const isBuying = good !== undefined;
         const hero = [HERO_X + 26, 116], keeper = [KEEPER_X - 44, 112];
         const fly = (art, from, to, late, name = '') => `<g transform="translate(${from[0]} ${from[1]})"><g class="store-flight ${name}" style="--dx:${to[0] - from[0]}px;--dy:${to[1] - from[1]}px;--late:${late}s">${art}</g></g>`;
         const coins = isPaid ? [0, 0.1, 0.2].map(late => fly('<circle r="6.500" fill="#e8b24a"/><circle r="3.500" fill="#f7d27a" stroke="#b97f22" stroke-width="1.200"/>', isBuying ? hero : keeper, isBuying ? keeper : hero, (isBuying ? 0 : 0.35) + late)).join('') : '';
-        const ware = fly(sprite(ui, item, -16, -16, 32), isBuying ? [spots(count, place)[good], COUNTER - 12] : hero, isBuying ? hero : keeper, isBuying && isPaid ? 0.35 : 0, 'is-ware');
+        const from = isBuying && spots(stock, place)[good];
+        const ware = fly(sprite(ui, item, -16, -16, 32), isBuying ? [from.x, from.y - 16] : hero, isBuying ? hero : keeper, isBuying && isPaid ? 0.35 : 0, 'is-ware');
 
         const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         group.innerHTML = coins + ware;

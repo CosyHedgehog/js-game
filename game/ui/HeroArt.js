@@ -31,6 +31,8 @@ const HeroArt = (() => {
             shape('M-13-15H13V-8H-13Z', m.trim) + shape('M-3.500-8H3.500V9H-3.500Z', GRIP) + dot(0, 11, 4, m.trim) },
         sword: { angle: 35, draw: (m) => shape('M-6.500-14V-64L0-77L6.500-64V-14Z', m.main) + flat('M0-72L4.500-63V-16H0Z', m.dark) + line('M-2.500-60V-20', m.light, 2) +
             shape('M-15-17H15V-9H-15Z', m.trim) + shape('M-3.500-9H3.500V10H-3.500Z', GRIP) + dot(0, 12, 4, m.trim) },
+        spear: { angle: 26, thrusts: true, draw: (m) => shape('M-3.500-48H3.500V60H-3.500Z', GRIP) + shape('M0-80Q12-66 9-55L4-46H-4L-9-55Q-12-66 0-80Z', m.main) + flat('M0-75Q9-65 7-55.500L3-48H0Z', m.dark) +
+            shape('M-6-49H6V-41H-6Z', m.trim) },
         hammer: { angle: 24, twoHanded: true, draw: (m) => shape('M-4-70H4V32H-4Z', GRIP) + shape('M-25-90H25V-62H-25Z', m.main) + flat('M-23-72H23V-64H-23Z', m.dark) +
             flat('M-23-88H23V-83H-23Z', m.light) + shape('M-7-90H7V-62H-7Z', m.trim) }
     };
@@ -118,7 +120,7 @@ const HeroArt = (() => {
         const hand = `<g transform="translate(43 -60) rotate(${weapon ? weapon.angle : 15})">${weapon ? weapon.draw(weaponLook.m) : ''}${fist}</g>` +
             (gem ? `<circle cx="47" cy="-61" r="3.6" fill="${gem}" stroke="${BRASS}" stroke-width="2"/>` : '');
         const arm = shape('M10-97Q23-103 30-92L47-71L34-58L12-76Z', sleeve.main) + flat('M14-79L35-61L39-65L18-85Z', sleeve.dark) + line('M45-73L33-60', INK, 9) + line('M45-73L33-60', sleeve.dark, 4);
-        const weaponArm = `<g class="sword-arm">${weapon?.twoHanded ? arm + hand + helpingArm : arm + `<g class="wrist">${hand}</g>`}</g>`;
+        const weaponArm = `<g class="sword-arm">${weapon?.twoHanded ? arm + hand + helpingArm : arm + `<g class="wrist${weapon?.thrusts ? ' thrusts' : ''}">${hand}</g>`}</g>`;
 
         return shape('M-8-102Q-46-70-52-14L-34-24L-26-8L-4-40Z', CLOAK).replace('class="o"', 'class="o cape"') +
             legs(trousers?.m, trousers?.material) + (weapon?.twoHanded ? '' : weaponArm) + body(chest?.m, chest?.material) +

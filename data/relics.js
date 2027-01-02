@@ -41,6 +41,20 @@ const RELICS = {
         rarity: 'rare',
         emoji: '🌪️'
     },
+    'relic_spear_atk': {
+        id: 'relic_spear_atk',
+        name: 'Barbed Spearhead',
+        description: '+1 attack with spears',
+        rarity: 'uncommon',
+        emoji: '🔱'
+    },
+    'relic_spear_speed': {
+        id: 'relic_spear_speed',
+        name: 'Feathered Shaft',
+        description: '10% quicker with spears',
+        rarity: 'rare',
+        emoji: '🪶'
+    },
     'relic_no_platebody_atk': {
         id: 'relic_no_platebody_atk',
         name: 'Brawler\'s Wraps',

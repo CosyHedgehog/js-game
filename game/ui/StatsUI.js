@@ -93,7 +93,7 @@ class StatsUI {
 
         if (tempAttackBonus > 0) {
             attackText += ` <span class=\"boosted-stat\">(+${tempAttackBonus})</span>`;
-            attackTooltip = attackTooltip + `<br>Boosted by +${tempAttackBonus} <br> (until combat ends).`;
+            attackTooltip = attackTooltip + `<br>Boosted by +${tempAttackBonus} <br> (potions last ${BOOST_SECONDS}s in a fight).`;
         }
         // Add shrine contribution to tooltip if applicable
         if (player.shrineAttackIncrease > 0) {
@@ -130,7 +130,7 @@ class StatsUI {
 
         if (tempDefenseBonus > 0) {
             defenseText += ` <span class=\"boosted-stat\">(+${tempDefenseBonus})</span>`;
-            defenseTooltip = defenseTooltip + `<br>Boosted by +${tempDefenseBonus} <br> (until combat ends).`;
+            defenseTooltip = defenseTooltip + `<br>Boosted by +${tempDefenseBonus} <br> (potions last ${BOOST_SECONDS}s in a fight).`;
         }
         // Add shrine contribution to tooltip if applicable
         if (player.shrineDefenseIncrease > 0) {
@@ -144,7 +144,7 @@ class StatsUI {
         let speedTooltip = "Time between your attacks <br> (lower is faster, minimum 0.5s).";
         if (player.tempSpeedReduction > 0) {
             speedText += ` <span class=\"boosted-stat\">(-${player.tempSpeedReduction.toFixed(1)}s)</span>`;
-            speedTooltip = `Time between your attacks <br> (lower is faster, minimum 0.5s).<br>Boosted by -${player.tempSpeedReduction.toFixed(1)}s <br> (until combat ends).`;
+            speedTooltip = `Time between your attacks <br> (lower is faster, minimum 0.5s).<br>Boosted by -${player.tempSpeedReduction.toFixed(1)}s <br> (potions last ${BOOST_SECONDS}s in a fight).`;
         }
          // Add shrine contribution to tooltip if applicable
         if (this.ui.statSpeed) this.ui.statSpeed.innerHTML = speedText;

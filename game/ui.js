@@ -93,7 +93,7 @@ class UI {
     formatItemDescription(item) {
         if (!item) return '';
         let desc = item.description || 'No description available.';
-        const boost = item.isPotion && Object.keys(item.stats || {}).find(stat => stat.startsWith('temp'));
+        const boost = item.isPotion && Object.keys(item.stats || {}).find(stat => Player.BREWED_STATS.includes(stat));
         if (boost && this.game.player.hasRelic('relic_strong_brew')) desc += `\nStrong Brew: ${boost === 'tempSpeed' ? '0.1s' : '1'} extra.`;
         if (item.healAmount && !item.isPotion && this.game.player.hasTalent('hearty_food')) desc += `\nHearty Food: ${Player.HEARTY_BONUS} extra.`;
         const levelReq = item.levelRequirement;
